@@ -26,9 +26,6 @@ export default {
         </nav>
 
         <div class="nav-account">
-          <div class="currency" title="Your current B balance">
-            <span class="currency-icon">B</span><span>{{ store.currency }}</span>
-          </div>
           <div class="account-wrap">
             <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu">
               <span class="avatar-head"></span>
