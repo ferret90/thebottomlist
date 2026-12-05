@@ -71,7 +71,19 @@ export default {
             body: { identifier: this.identifier.trim(), password: this.password },
           });
 
-          if (error) throw new Error(data?.error || error.message || "Unable to log in.");
+          if (error) {
+            let functionError = data?.error;
+            // Supabase FunctionsHttpError may keep the response body on error.context.
+            if (!functionError && error.context && typeof error.context.clone === "function") {
+              try {
+                const responseBody = await error.context.clone().json();
+                functionError = responseBody?.error;
+              } catch {
+                // Fall back to the SDK's message if the response isn't JSON.
+              }
+            }
+            throw new Error(functionError || error.message || "Unable to log in.");
+          }
           if (data?.error) throw new Error(data.error);
           if (!data?.access_token || !data?.refresh_token) {
             throw new Error("Login response was incomplete. Please try again.");
