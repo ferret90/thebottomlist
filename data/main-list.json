@@ -1,0 +1,140 @@
+[
+  {
+    "id": 153419299,
+    "name": "Ephesus",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/fdQS6naxlQE?si=7pz7pZfJVU4FCZNV",
+    "percentToQualify": "100",
+    "password": "Free to Copy",
+    "records": []
+  },
+  {
+    "id": 150034900,
+    "name": "Stubby Clop",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/sJl5mTY49ks",
+    "percentToQualify": "82",
+    "password": "Free to Copy",
+    "records": []
+  },
+  {
+    "id": 152994068,
+    "name": "Last Dance",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/EEdfhC-uKgE?si=2236juYIngytP8bc",
+    "percentToQualify": "100",
+    "password": "Free to Copy",
+    "records": []
+  },
+  {
+    "id": 136419521,
+    "name": "Purgatory",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/KOisatTog7s?si=c4OGIRA2dFwTwY8P",
+    "percentToQualify": 100,
+    "password": "Free to Copy",
+    "records": []
+  },
+  {
+    "id": 153060448,
+    "name": "Droplets",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/fYHlTIoKqLQ?si=ygZJ6jrDMuvszIGF",
+    "percentToQualify": "100",
+    "password": "Free to Copy",
+    "records": []
+  },
+  {
+    "id": 152009312,
+    "name": "Lucid",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/cmSOa9a2gPc?si=rMCb4yLCACu5Pl7n",
+    "percentToQualify": "100",
+    "password": "Free to Copy",
+    "records": [
+      {
+        "user": "cosmical",
+        "link": "https://youtu.be/M4_q-OdxsnY",
+        "percent": 100,
+        "hz": 360
+      }
+    ]
+  },
+  {
+    "id": 151689424,
+    "name": "Defeated",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/Ss6HfdhgTG4?si=gRKh1C1TGXwHKlur",
+    "percentToQualify": "100",
+    "password": "Free to Copy",
+    "records": []
+  },
+  {
+    "id": 134506692,
+    "name": "Acidic Amalgamation",
+    "author": "ivovan7",
+    "creators": [
+      "ivovan7"
+    ],
+    "verifier": "ivovan7",
+    "verification": "https://youtu.be/d-xS5N5AsYk?si=kqcPa4JP9ZrpLmO4",
+    "percentToQualify": 100,
+    "password": "Free to Copy",
+    "records": [
+      {
+        "user": "CoolSmile64",
+        "link": "https://youtu.be/ep_ERgfGwbk?si=L45zcENGH7BQ5Ye6",
+        "percent": 100,
+        "hz": 480
+      }
+    ]
+  },
+  {
+    "id": 151531980,
+    "name": "Omnium",
+    "author": "STUBBY",
+    "creators": [
+      "STUBBY"
+    ],
+    "verifier": "STUBBY",
+    "verification": "https://youtu.be/oj5u-cr_HeQ?si=ArwDTQBIwlDoF_uOc",
+    "percentToQualify": "100",
+    "password": "Free to Copy",
+    "records": [
+      {
+        "user": "cosmical",
+        "link": "https://youtu.be/AwGdL2RSzEg",
+        "percent": 100,
+        "hz": 360
+      }
+    ]
+  }
+]
