@@ -156,7 +156,7 @@ export default {
           .from("profiles")
           .update({ [field]: publicData.publicUrl })
           .eq("id", this.profile.id)
-          .select("id, username, created_at, bio, location, social_url, avatar_url, banner_url")
+          .select("id, username, created_at, bio, social_url, avatar_url, banner_url")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -186,7 +186,7 @@ export default {
           .from("profiles")
           .update({ [field]: null })
           .eq("id", this.profile.id)
-          .select("id, username, created_at, bio, location, social_url, avatar_url, banner_url")
+          .select("id, username, created_at, bio, social_url, avatar_url, banner_url")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -223,7 +223,6 @@ export default {
             <span class="eyebrow">The Bottom List player</span>
             <h1 class="page-heading">{{ profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
-            <p v-if="profile.location" class="profile-location">{{ profile.location }}</p>
           </div>
           <span v-if="isOwnProfile" class="profile-owner-tag">Your profile</span>
         </section>
