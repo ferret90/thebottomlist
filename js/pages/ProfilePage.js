@@ -1,18 +1,27 @@
 import { supabase } from "../supabase.js";
 
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 export default {
   data: () => ({
     profile: null,
     loading: true,
     error: "",
-    isOwnProfile: false,
+    notice: "",
+    saving: false,
+    uploading: "",
+    editOpen: false,
+    bio: "",
+    location: "",
+    socialUrl: "",
   }),
   computed: {
     routeUsername() {
       return (this.$route.params.username || "").trim().toLowerCase();
     },
-    displayName() {
-      return this.profile?.username || this.$store?.user?.user_metadata?.username || "Player";
+    isOwnProfile() {
+      return Boolean(this.profile && this.$root.store?.user?.id === this.profile.id);
     },
     initials() {
       return (this.profile?.username || "BL").slice(0, 2).toUpperCase();
@@ -23,6 +32,16 @@ export default {
         month: "long",
         year: "numeric",
       });
+    },
+    safeSocialUrl() {
+      const value = (this.profile?.social_url || "").trim();
+      if (!value) return "";
+      try {
+        const parsed = new URL(value);
+        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+      } catch {
+        return "";
+      }
     },
   },
   watch: {
@@ -35,8 +54,8 @@ export default {
     async loadProfile() {
       this.loading = true;
       this.error = "";
+      this.notice = "";
       this.profile = null;
-      this.isOwnProfile = !this.routeUsername;
 
       if (!supabase) {
         this.error = "Profiles are unavailable because the account system is not connected.";
@@ -45,7 +64,7 @@ export default {
       }
 
       try {
-        let query = supabase.from("profiles").select("id, username, created_at");
+        let query = supabase.from("profiles").select("id, username, created_at, bio, location, social_url, avatar_url, banner_url");
         if (this.routeUsername) {
           query = query.eq("username", this.routeUsername);
         } else {
@@ -61,17 +80,133 @@ export default {
         const { data, error } = await query.maybeSingle();
         if (error) throw error;
         this.profile = data;
+        this.bio = data?.bio || "";
+        this.location = data?.location || "";
+        this.socialUrl = data?.social_url || "";
       } catch (error) {
         this.error = error?.message || "Could not load this profile.";
       } finally {
         this.loading = false;
       }
     },
+    async saveProfile() {
+      if (!this.profile || !this.isOwnProfile || !supabase) return;
+      this.error = "";
+      this.notice = "";
+      const bio = this.bio.trim();
+      const location = this.location.trim();
+      const socialUrl = this.socialUrl.trim();
+
+      if (bio.length > 300) {
+        this.error = "Your bio must be 300 characters or fewer.";
+        return;
+      }
+      if (location.length > 60) {
+        this.error = "Your location must be 60 characters or fewer.";
+        return;
+      }
+      if (socialUrl && !/^https?:\/\//i.test(socialUrl)) {
+        this.error = "Your social link must start with https:// or http://.";
+        return;
+      }
+      if (socialUrl.length > 200) {
+        this.error = "Your social link must be 200 characters or fewer.";
+        return;
+      }
+
+      this.saving = true;
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ bio, location, social_url: socialUrl })
+          .eq("id", this.profile.id)
+          .select("id, username, created_at, bio, location, social_url, avatar_url, banner_url")
+          .single();
+        if (error) throw error;
+        this.profile = data;
+        this.editOpen = false;
+        this.notice = "Profile details saved.";
+      } catch (error) {
+        this.error = error?.message || "Could not save your profile.";
+      } finally {
+        this.saving = false;
+      }
+    },
+    async uploadImage(event, kind) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file || !this.profile || !this.isOwnProfile || !supabase) return;
+
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        this.error = "Choose a JPG, PNG, WebP, or GIF image.";
+        return;
+      }
+      if (file.size > MAX_IMAGE_SIZE) {
+        this.error = "Images must be 5 MB or smaller.";
+        return;
+      }
+
+      this.error = "";
+      this.notice = "";
+      this.uploading = kind;
+      try {
+        const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[file.type];
+        const path = this.profile.id + "/" + kind + "-" + Date.now() + "." + extension;
+        const { error: uploadError } = await supabase.storage
+          .from("profile-media")
+          .upload(path, file, { contentType: file.type, upsert: false });
+        if (uploadError) throw uploadError;
+
+        const { data: publicData } = supabase.storage.from("profile-media").getPublicUrl(path);
+        const field = kind === "avatar" ? "avatar_url" : "banner_url";
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ [field]: publicData.publicUrl })
+          .eq("id", this.profile.id)
+          .select("id, username, created_at, bio, location, social_url, avatar_url, banner_url")
+          .single();
+        if (error) throw error;
+        this.profile = data;
+        this.notice = kind === "avatar" ? "Profile picture updated." : "Profile banner updated.";
+      } catch (error) {
+        this.error = error?.message || "Image upload failed.";
+      } finally {
+        this.uploading = "";
+      }
+    },
+    async removeImage(kind) {
+      if (!this.profile || !this.isOwnProfile || !supabase) return;
+      const field = kind === "avatar" ? "avatar_url" : "banner_url";
+      const currentUrl = this.profile[field];
+      if (!currentUrl) return;
+      this.error = "";
+      this.notice = "";
+      try {
+        const marker = "/storage/v1/object/public/profile-media/";
+        const position = currentUrl.indexOf(marker);
+        if (position >= 0) {
+          const path = decodeURIComponent(currentUrl.slice(position + marker.length));
+          const { error: removeError } = await supabase.storage.from("profile-media").remove([path]);
+          if (removeError) throw removeError;
+        }
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ [field]: null })
+          .eq("id", this.profile.id)
+          .select("id, username, created_at, bio, location, social_url, avatar_url, banner_url")
+          .single();
+        if (error) throw error;
+        this.profile = data;
+        this.notice = kind === "avatar" ? "Profile picture removed." : "Profile banner removed.";
+      } catch (error) {
+        this.error = error?.message || "Could not remove this image.";
+      }
+    },
   },
   template: `
     <main class="site-main profile-page">
       <div v-if="loading" class="profile-state">Loading profile…</div>
-      <section v-else-if="error" class="profile-state profile-error" role="alert">{{ error }}</section>
+      <section v-else-if="error && !profile" class="profile-state profile-error" role="alert">{{ error }}</section>
       <section v-else-if="!routeUsername && !$root.store?.user" class="profile-empty">
         <span class="eyebrow">The Bottom List account</span>
         <h1 class="page-heading">Your profile</h1>
@@ -85,22 +220,67 @@ export default {
         <router-link v-if="!routeUsername" class="profile-action" to="/">Back to the list</router-link>
       </section>
       <template v-else>
-        <div class="profile-cover"></div>
+        <div class="profile-cover" :style="profile.banner_url ? { backgroundImage: 'url(' + JSON.stringify(profile.banner_url) + ')' } : {}"></div>
         <section class="profile-card">
-          <div class="profile-avatar">{{ initials }}</div>
+          <div class="profile-avatar">
+            <img v-if="profile.avatar_url" :src="profile.avatar_url" :alt="profile.username + ' profile picture'">
+            <span v-else>{{ initials }}</span>
+          </div>
           <div class="profile-identity">
             <span class="eyebrow">The Bottom List player</span>
             <h1 class="page-heading">{{ profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
+            <p v-if="profile.location" class="profile-location">{{ profile.location }}</p>
           </div>
           <span v-if="isOwnProfile" class="profile-owner-tag">Your profile</span>
+        </section>
+
+        <div v-if="error" class="profile-inline-message profile-inline-error" role="alert">{{ error }}</div>
+        <div v-if="notice" class="profile-inline-message profile-inline-success" role="status">{{ notice }}</div>
+
+        <section v-if="isOwnProfile" class="profile-customize-panel">
+          <div class="profile-section-heading">
+            <div><h2>Customize profile</h2><p>Make your player page yours.</p></div>
+            <button class="profile-edit-toggle" @click="editOpen = !editOpen">{{ editOpen ? "Close" : "Edit details" }}</button>
+          </div>
+          <div v-if="editOpen" class="profile-edit-form">
+            <label for="profile-bio">Bio <span>{{ bio.length }}/300</span></label>
+            <textarea id="profile-bio" v-model="bio" maxlength="300" rows="3" placeholder="Tell the community a little about yourself…"></textarea>
+            <label for="profile-location">Location <span>Optional · 60 characters</span></label>
+            <input id="profile-location" v-model="location" maxlength="60" placeholder="City or region">
+            <label for="profile-social">Social link <span>Optional</span></label>
+            <input id="profile-social" v-model="socialUrl" maxlength="200" type="url" placeholder="https://…">
+            <button class="profile-action" :disabled="saving" @click="saveProfile">{{ saving ? "Saving…" : "Save details" }}</button>
+          </div>
+          <div class="profile-image-controls">
+            <div class="profile-image-control">
+              <div><strong>Profile picture</strong><p>JPG, PNG, WebP, or GIF · up to 5 MB</p></div>
+              <label class="profile-upload-button" :class="{ disabled: uploading === 'avatar' }">
+                {{ uploading === "avatar" ? "Uploading…" : "Upload picture" }}
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :disabled="!!uploading" @change="uploadImage($event, 'avatar')">
+              </label>
+              <button v-if="profile.avatar_url" class="profile-remove-button" @click="removeImage('avatar')">Remove</button>
+            </div>
+            <div class="profile-image-control">
+              <div><strong>Profile banner</strong><p>Wide image recommended · up to 5 MB</p></div>
+              <label class="profile-upload-button" :class="{ disabled: uploading === 'banner' }">
+                {{ uploading === "banner" ? "Uploading…" : "Upload banner" }}
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :disabled="!!uploading" @change="uploadImage($event, 'banner')">
+              </label>
+              <button v-if="profile.banner_url" class="profile-remove-button" @click="removeImage('banner')">Remove</button>
+            </div>
+          </div>
         </section>
 
         <section class="profile-content">
           <div class="profile-info-panel">
             <h2>About</h2>
+            <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
+            <p v-else class="profile-muted-copy">This player hasn't added a bio yet.</p>
             <div class="profile-info-row"><span>Username</span><strong>{{ profile.username || "Not set" }}</strong></div>
             <div class="profile-info-row"><span>Joined</span><strong>{{ joinedDate }}</strong></div>
+            <div v-if="profile.location" class="profile-info-row"><span>Location</span><strong>{{ profile.location }}</strong></div>
+            <a v-if="safeSocialUrl" class="profile-social-link" :href="safeSocialUrl" target="_blank" rel="noopener noreferrer">Visit social link ↗</a>
           </div>
           <div class="profile-activity-panel">
             <div class="profile-section-heading"><h2>Activity</h2><span>Coming soon</span></div>
