@@ -1,6 +1,6 @@
 // Paste your Supabase project URL and publishable key here.
 // These are public browser credentials. NEVER put a service_role/secret key here.
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_URL = "https://jpevkkctsbycosnhhzst.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PgdSQOU-cvOI8S_rp5Rnlw_ppo4CVg_";
 
 const hasCredentials =
