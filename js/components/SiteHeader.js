@@ -43,7 +43,7 @@ export default {
             </button>
             <div v-if="accountOpen" class="dropdown-menu account-menu">
               <template v-if="store.user">
-                <div class="account-email">{{ store.user.email }}</div>
+                <div class="account-email">{{ store.user.user_metadata?.username || store.user.email }}</div>
                 <router-link to="/profile" @click="accountOpen = false">Profile</router-link>
                 <a href="#" @click.prevent="signOut">Sign out</a>
               </template>
