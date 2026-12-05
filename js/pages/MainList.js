@@ -32,7 +32,7 @@ export default {
   template: `
     <main class="site-main main-list-page">
       <div class="list-page-heading">
-        <div><span class="eyebrow">The Bottom List</span><h1 class="page-heading">Main List</h1></div>
+        <div><h1 class="page-heading">Main List</h1></div>
         <div class="list-count">{{ levels.length }} levels</div>
       </div>
 
