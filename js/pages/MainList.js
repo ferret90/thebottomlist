@@ -1,3 +1,5 @@
+import { supabase } from "../supabase.js";
+
 export default {
   data: () => ({ levels: [], selected: 0, search: "", loading: true, error: "", editors: [] }),
   computed: {
@@ -14,15 +16,18 @@ export default {
       const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([^&#?]+)/);
       return match ? "https://www.youtube.com/embed/" + match[1] : "";
     },
-    qualifyingPercent() {
-      return Number(this.currentLevel?.percentToQualify || 100);
-    }
+    qualifyingPercent() { return Number(this.currentLevel?.percentToQualify || 100); }
   },
   async mounted() {
     try {
-      const response = await fetch("./data/main-list.json");
-      if (!response.ok) throw new Error("Could not load the main list data.");
-      this.levels = await response.json();
+      if (!supabase) throw new Error("The account system is not connected.");
+      const { data, error } = await supabase.from("levels").select("*").order("position", { ascending: true });
+      if (error) throw error;
+      this.levels = (data || []).map(level => ({
+        id: level.id, name: level.name, author: level.author, creators: level.creators,
+        verifier: level.verifier, verification: level.verification,
+        percentToQualify: level.percent_to_qualify, password: level.password, records: level.records || [],
+      }));
     } catch (error) {
       this.error = error.message || "Something went wrong loading the list.";
     } finally {
@@ -35,21 +40,14 @@ export default {
         <div><h1 class="page-heading">Main List</h1></div>
         <div class="list-count">{{ levels.length }} levels</div>
       </div>
-
       <div v-if="loading" class="list-message">Loading the Main List…</div>
       <div v-else-if="error" class="list-message error-message">{{ error }}</div>
       <div v-else class="main-list-layout">
         <aside class="level-browser">
-          <div class="browser-heading">
-            <h2>Rankings</h2><span>{{ filteredLevels.length }}</span>
-          </div>
-          <div class="level-search">
-            <input v-model="search" type="search" placeholder="Search levels or creators…" aria-label="Search levels">
-          </div>
+          <div class="browser-heading"><h2>Rankings</h2><span>{{ filteredLevels.length }}</span></div>
+          <div class="level-search"><input v-model="search" type="search" placeholder="Search levels or creators…" aria-label="Search levels"></div>
           <div class="level-list">
-            <button v-for="item in filteredLevels" :key="item.level.id || item.index"
-              class="level-row" :class="{ selected: selected === item.index }"
-              @click="selected = item.index">
+            <button v-for="item in filteredLevels" :key="item.level.id || item.index" class="level-row" :class="{ selected: selected === item.index }" @click="selected = item.index">
               <span class="level-rank">{{ item.index + 1 }}</span>
               <span class="level-row-copy"><strong>{{ item.level.name }}</strong><small>{{ item.level.author || "Unknown creator" }}</small></span>
               <span class="level-chevron">›</span>
@@ -57,7 +55,6 @@ export default {
             <p v-if="filteredLevels.length === 0" class="no-results">No levels match that search.</p>
           </div>
         </aside>
-
         <section v-if="currentLevel" class="level-detail">
           <div class="detail-topline"><span class="eyebrow">Rank #{{ selected + 1 }}</span><span class="detail-tag">Main List</span></div>
           <div class="level-title-block">
@@ -67,24 +64,19 @@ export default {
               <span><small>Verifier</small>{{ currentLevel.verifier || "Unknown" }}</span>
             </div>
           </div>
-
           <div v-if="videoUrl" class="video-frame"><iframe :src="videoUrl" title="Level verification video" allowfullscreen loading="lazy"></iframe></div>
           <div v-else class="video-placeholder">No verification video available.</div>
-
           <div class="level-stats">
             <div><small>Points when completed</small><strong>{{ selected < 75 ? "—" : "0" }}</strong></div>
             <div><small>Level ID</small><strong>{{ currentLevel.id || "N/A" }}</strong></div>
             <div><small>Password</small><strong>{{ currentLevel.password || "Free to Copy" }}</strong></div>
             <div><small>Qualifying percent</small><strong>{{ qualifyingPercent }}%</strong></div>
           </div>
-
           <div class="records-heading"><div><h3>Records</h3><p>{{ qualifyingPercent }}% or better to qualify</p></div><span>{{ currentLevel.records?.length || 0 }} records</span></div>
           <div v-if="currentLevel.records?.length" class="records-table">
             <div class="record-row record-header"><span>Progress</span><span>Player</span><span>Refresh rate</span></div>
             <div v-for="(record, i) in [...currentLevel.records].sort((a,b) => b.percent-a.percent)" :key="i" class="record-row">
-              <strong>{{ record.percent }}%</strong>
-              <a :href="record.link" target="_blank" rel="noopener noreferrer">{{ record.user }}</a>
-              <span>{{ record.hz ? record.hz + "Hz" : "—" }}</span>
+              <strong>{{ record.percent }}%</strong><a :href="record.link" target="_blank" rel="noopener noreferrer">{{ record.user }}</a><span>{{ record.hz ? record.hz + "Hz" : "—" }}</span>
             </div>
           </div>
           <div v-else class="records-empty">No records have been added for this level yet.</div>
