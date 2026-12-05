@@ -56,13 +56,29 @@ Deno.serve(async (req) => {
         .eq("username", username)
         .maybeSingle();
 
-      if (lookupError || !profile) {
+      if (lookupError) {
+        console.error("username-login profile lookup failed:", {
+          code: lookupError.code,
+          message: lookupError.message,
+        });
+        return json({ error: "Username lookup failed. Check function logs." }, 500);
+      }
+      if (!profile) {
+        console.warn("username-login: no profile matched the submitted username");
         return json({ error: "Invalid username or password." }, 401);
       }
 
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(profile.id);
       email = account?.user?.email ?? "";
-      if (accountError || !email) {
+      if (accountError) {
+        console.error("username-login account lookup failed:", {
+          code: accountError.code,
+          message: accountError.message,
+        });
+        return json({ error: "Account lookup failed. Check function logs." }, 500);
+      }
+      if (!email) {
+        console.warn("username-login: matched profile has no email on its auth account");
         return json({ error: "Invalid username or password." }, 401);
       }
     }
