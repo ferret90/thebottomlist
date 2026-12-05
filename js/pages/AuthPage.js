@@ -1,10 +1,12 @@
 import { supabase, supabaseConfigured } from "../supabase.js";
 
+const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,20}$/;
+
 export default {
-  props: {
-    mode: { type: String, required: true },
-  },
+  props: { mode: { type: String, required: true } },
   data: () => ({
+    username: "",
+    identifier: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -14,18 +16,22 @@ export default {
     supabaseConfigured,
   }),
   computed: {
-    isSignup() {
-      return this.mode === "signup";
-    },
+    isSignup() { return this.mode === "signup"; },
   },
   methods: {
     async submit() {
       this.error = "";
       this.success = "";
 
-      const email = this.email.trim();
-      if (!email || !this.password) {
-        this.error = "Enter your email and password.";
+      if (!this.password || (this.isSignup ? !this.email.trim() || !this.username.trim() : !this.identifier.trim())) {
+        this.error = this.isSignup
+          ? "Enter a username, email address, and password."
+          : "Enter your username or email and password.";
+        return;
+      }
+
+      if (this.isSignup && !USERNAME_PATTERN.test(this.username.trim())) {
+        this.error = "Usernames must be 3–20 characters and use only letters, numbers, or underscores.";
         return;
       }
 
@@ -34,7 +40,7 @@ export default {
         return;
       }
 
-      if (this.isSignup && this.password.length < 8) {
+      if (this.password.length < 8) {
         this.error = "Your password must be at least 8 characters.";
         return;
       }
@@ -43,9 +49,10 @@ export default {
       try {
         if (this.isSignup) {
           const { data, error } = await supabase.auth.signUp({
-            email,
+            email: this.email.trim(),
             password: this.password,
             options: {
+              data: { username: this.username.trim().toLowerCase() },
               emailRedirectTo: window.location.origin + window.location.pathname,
             },
           });
@@ -60,12 +67,21 @@ export default {
             this.confirmPassword = "";
           }
         } else {
-          const { error } = await supabase.auth.signInWithPassword({
-            email,
-            password: this.password,
+          const { data, error } = await supabase.functions.invoke("username-login", {
+            body: { identifier: this.identifier.trim(), password: this.password },
           });
 
-          if (error) throw error;
+          if (error) throw new Error(data?.error || error.message || "Unable to log in.");
+          if (data?.error) throw new Error(data.error);
+          if (!data?.access_token || !data?.refresh_token) {
+            throw new Error("Login response was incomplete. Please try again.");
+          }
+
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+          });
+          if (sessionError) throw sessionError;
           await this.$router.push("/");
         }
       } catch (error) {
@@ -81,17 +97,26 @@ export default {
         <div class="auth-heading">
           <span class="eyebrow">The Bottom List account</span>
           <h1 class="page-heading">{{ isSignup ? "Create your account" : "Welcome back" }}</h1>
-          <p>{{ isSignup ? "Join the community with an email and password." : "Log in to your Bottom List account." }}</p>
+          <p>{{ isSignup ? "Choose a username and create your account." : "Log in with your username or email address." }}</p>
         </div>
 
         <div v-if="!supabaseConfigured" class="auth-notice">
           <strong>Account setup isn't connected yet.</strong>
-          <p>The site owner needs to add the Supabase project URL and publishable key in <code>js/supabase.js</code>. Once that's configured, these forms will create and sign in to real accounts.</p>
+          <p>The site owner needs to add the Supabase project URL and publishable key in <code>js/supabase.js</code>.</p>
         </div>
 
         <form v-else class="auth-form" @submit.prevent="submit">
-          <label for="auth-email">Email address</label>
-          <input id="auth-email" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <template v-if="isSignup">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" v-model="username" type="text" autocomplete="username" placeholder="3–20 letters, numbers, or underscores" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required>
+
+            <label for="auth-email">Email address</label>
+            <input id="auth-email" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </template>
+          <template v-else>
+            <label for="auth-identifier">Email or username</label>
+            <input id="auth-identifier" v-model="identifier" type="text" autocomplete="username" placeholder="Your email or username" required>
+          </template>
 
           <label for="auth-password">Password</label>
           <input id="auth-password" v-model="password" type="password" :autocomplete="isSignup ? 'new-password' : 'current-password'" placeholder="At least 8 characters" minlength="8" required>
