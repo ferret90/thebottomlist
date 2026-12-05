@@ -18,14 +18,10 @@ export default {
         <router-link class="brand" to="/" aria-label="The Bottom List home">
           <span class="brand-mark">BL</span>
         </router-link>
-
         <button class="mobile-menu-button" @click="mobileOpen = !mobileOpen" :aria-expanded="mobileOpen" aria-label="Toggle navigation">☰</button>
-
         <nav class="primary-nav" :class="{ 'mobile-open': mobileOpen }">
           <div class="nav-dropdown">
-            <button class="nav-trigger" @click="listOpen = !listOpen" :aria-expanded="listOpen">
-              The List <span class="chevron"></span>
-            </button>
+            <button class="nav-trigger" @click="listOpen = !listOpen" :aria-expanded="listOpen">The List <span class="chevron"></span></button>
             <div v-if="listOpen" class="dropdown-menu">
               <router-link to="/list" @click="listOpen = false; mobileOpen = false">Main List</router-link>
               <router-link to="/challenge-list" @click="listOpen = false; mobileOpen = false">Challenge List</router-link>
@@ -35,18 +31,16 @@ export default {
           <router-link class="nav-link" to="/map-packs" @click="mobileOpen = false">Map packs</router-link>
           <router-link class="nav-link" to="/submit" @click="mobileOpen = false">Submit a record</router-link>
         </nav>
-
         <div class="nav-account">
           <div class="account-wrap">
-            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu">
-              <span class="avatar-head"></span>
-            </button>
+            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu"><span class="avatar-head"></span></button>
             <div v-if="accountOpen" class="dropdown-menu account-menu">
               <template v-if="store.user">
                 <div class="account-email">{{ store.user.user_metadata?.username || store.user.email }}</div>
                 <router-link to="/profile" @click="accountOpen = false">Profile</router-link>
                 <router-link to="/clans" @click="accountOpen = false">Clans</router-link>
                 <router-link to="/shop" @click="accountOpen = false">Shop</router-link>
+                <router-link v-if="store.isAdmin" to="/admin" @click="accountOpen = false">Admin Panel</router-link>
                 <a href="#" @click.prevent="signOut">Sign out</a>
               </template>
               <template v-else>
