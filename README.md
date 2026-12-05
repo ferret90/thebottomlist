@@ -1,27 +1,30 @@
 # The Bottom List
 
-A new community website foundation built with the same general stack and organization as the previous Bottom List project.
+A community website foundation built with Vue 3, Vue Router, native JavaScript modules, and plain CSS.
 
-## Stack
-- Vue 3 (global build)
-- Vue Router 4
-- Native JavaScript ES modules
-- Plain CSS
-- JSON/data-driven pages planned
+## Supabase account setup
 
-## Structure
-- `index.html` — application entry point
-- `css/` — global, component, and page styles
-- `js/components/` — reusable UI components
-- `js/pages/` — route-level page components
-- `js/routes.js` — client-side routes
+The site now includes email/password sign-up, log-in, session persistence, email confirmation messaging, and sign-out through Supabase Auth.
 
-## Current foundation
+1. Create a Supabase project.
+2. In the project dashboard, open **Project Settings → API** (or the API Keys page) and copy the **Project URL** and **publishable key**.
+3. Paste those values into `js/supabase.js`:
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY`
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to your deployed site URL and add that URL to the allowed redirect URLs.
+5. In **Authentication → Providers**, make sure Email is enabled. Email confirmation can remain enabled; users will be asked to confirm their address before logging in.
+
+**Security:** only the public publishable key belongs in the browser. Never put a `service_role` or secret key in this repository. Supabase Auth handles password storage; the site does not store passwords itself.
+
+## Current features
+
 - Responsive shared navigation
-- Main list dropdown with Main List and Challenge List routes
+- Main List and Challenge List routes
 - Leaderboard, Map Packs, and Submit a Record routes
-- Account dropdown with Profile, Clans, and Shop routes
-- Homepage sections for navigation, activity, stats, and announcements
+- Sign-up and log-in pages backed by Supabase Auth (requires the project credentials above)
+- Persistent login session and sign-out
+- Profile, Clans, and Shop remain placeholders for future work
 
-## Not connected yet
-Authentication, database storage, live list data, record submissions, currency transactions, and account actions are placeholders. They need a backend and should not be treated as functional yet.
+## Still planned
+
+Profile data, clan membership, currency, shop transactions, record submissions, and live list data need their own database design and carefully configured Row Level Security policies. They are not implemented by the authentication work.
