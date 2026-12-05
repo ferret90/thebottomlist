@@ -1,0 +1,36 @@
+.submit-page { padding-top:42px; padding-bottom:60px; max-width:1120px; }
+.submit-heading { max-width:680px; margin-bottom:26px; }
+.submit-heading h1 { margin-top:8px; }
+.submit-heading>p,.submit-login-panel>p { color:var(--muted); line-height:1.6; margin-top:9px; }
+.submit-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr); gap:20px; align-items:start; }
+.submit-panel,.submit-login-panel { background:var(--surface); border:1px solid #303030; border-radius:9px; overflow:hidden; }
+.submit-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 20px; border-bottom:1px solid #383838; }
+.submit-panel-heading h2,.submit-login-panel h2 { margin:0; font:500 1.4rem Oswald,sans-serif; }
+.submit-panel-heading>span { color:var(--accent); font-size:.75rem; }
+.submit-form { display:grid; gap:9px; padding:20px; }
+.submit-form label { margin-top:8px; color:var(--text); font-size:.85rem; font-weight:600; }
+.submit-form label span { color:var(--muted); font-weight:400; margin-left:6px; }
+.submit-form input,.submit-form select { width:100%; min-width:0; padding:12px 13px; color:var(--text); background:#191919; border:1px solid #414141; border-radius:5px; outline:none; }
+.submit-form input:focus,.submit-form select:focus { border-color:var(--accent); }
+.submit-hint { color:var(--muted); font-size:.76rem; margin-top:-3px; line-height:1.5; }
+.submit-primary-button { display:inline-flex; justify-content:center; align-items:center; min-height:43px; padding:0 18px; border:1px solid var(--accent); border-radius:5px; background:var(--accent); color:#171717; font-weight:700; text-decoration:none; cursor:pointer; margin-top:12px; }
+.submit-primary-button:disabled { opacity:.55; cursor:not-allowed; }
+.submit-message { padding:11px 12px; border-radius:5px; font-size:.85rem; line-height:1.5; }
+.submit-error { color:#ffaaaa; background:#351d1d; border:1px solid #704040; }
+.submit-success { color:#a7e5b1; background:#1d3022; border:1px solid #345b3c; }
+.submit-history-list { padding:4px 18px; }
+.submit-history-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 2px; border-bottom:1px solid #383838; }
+.submit-history-item:last-child { border-bottom:0; }
+.submit-history-copy { display:grid; gap:5px; min-width:0; }
+.submit-history-copy strong { font:500 1.05rem Oswald,sans-serif; overflow-wrap:anywhere; }
+.submit-history-copy span { color:var(--muted); font-size:.75rem; }
+.submit-status { flex:0 0 auto; padding:5px 8px; border-radius:4px; font-size:.7rem; background:#34302a; color:#e5bd7d; }
+.submit-status.status-approved { background:#1d3022; color:#a7e5b1; }
+.submit-status.status-rejected { background:#351d1d; color:#ffaaaa; }
+.submit-history-empty { padding:28px 20px; text-align:center; }
+.submit-history-empty strong { font:500 1.1rem Oswald,sans-serif; }
+.submit-history-empty p,.submit-review-note { color:var(--muted); font-size:.8rem; line-height:1.55; }
+.submit-review-note { margin:0; padding:14px 18px; background:#1b1b1b; border-top:1px solid #383838; }
+.submit-login-panel { padding:26px; max-width:500px; }
+.submit-state { color:var(--muted); padding:28px 0; }
+@media(max-width:760px) { .submit-layout { grid-template-columns:1fr; } .submit-page { padding-top:28px; } }
