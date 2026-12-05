@@ -6,7 +6,6 @@ export default {
   template: `
     <main class="site-main home-page">
       <section class="home-intro">
-        <span class="eyebrow">The Bottom List</span>
         <h1>{{ title }}</h1>
         <p>{{ description }}</p>
       </section>
