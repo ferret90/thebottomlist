@@ -1,5 +1,6 @@
 import MainList from "./pages/MainList.js";
 import Placeholder from "./pages/Placeholder.js";
+import AuthPage from "./pages/AuthPage.js";
 
 export default [
   { path: "/", component: MainList },
@@ -11,6 +12,6 @@ export default [
   { path: "/profile", component: Placeholder, props: { title: "Profile", description: "Player profiles will be added here." } },
   { path: "/clans", component: Placeholder, props: { title: "Clans", description: "Create and explore clans." } },
   { path: "/shop", component: Placeholder, props: { title: "Shop", description: "The community shop will be added here." } },
-  { path: "/signup", component: Placeholder, props: { title: "Sign up", description: "Account registration will be available here." } },
-  { path: "/login", component: Placeholder, props: { title: "Log in", description: "Account login will be available here." } },
+  { path: "/signup", component: AuthPage, props: { mode: "signup" } },
+  { path: "/login", component: AuthPage, props: { mode: "login" } },
 ];
