@@ -11,6 +11,7 @@ export default {
     loading: false,
     error: "",
     success: "",
+    supabaseConfigured,
   }),
   computed: {
     isSignup() {
@@ -93,7 +94,7 @@ export default {
           <input id="auth-email" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" required>
 
           <label for="auth-password">Password</label>
-          <input id="auth-password" v-model="password" :type="'password'" :autocomplete="isSignup ? 'new-password' : 'current-password'" placeholder="At least 8 characters" minlength="8" required>
+          <input id="auth-password" v-model="password" type="password" :autocomplete="isSignup ? 'new-password' : 'current-password'" placeholder="At least 8 characters" minlength="8" required>
 
           <template v-if="isSignup">
             <label for="auth-confirm-password">Confirm password</label>
