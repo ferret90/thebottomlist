@@ -13,7 +13,7 @@ export default {
     notice: "",
     saving: false,
     editingId: null,
-    levelForm: { id: "", name: "", author: "", creators: "", verifier: "", verification: "", percentToQualify: 100, password: "Free to Copy" },
+    levelForm: { id: "", position: 1, name: "", author: "", creators: "", verifier: "", verification: "", percentToQualify: 100, password: "Free to Copy" },
   }),
   computed: {
     pendingSubmissions() { return this.submissions.filter(item => item.status === "pending"); },
@@ -55,12 +55,12 @@ export default {
     },
     resetLevelForm() {
       this.editingId = null;
-      this.levelForm = { id: "", name: "", author: "", creators: "", verifier: "", verification: "", percentToQualify: 100, password: "Free to Copy" };
+      this.levelForm = { id: "", position: this.levels.length + 1, name: "", author: "", creators: "", verifier: "", verification: "", percentToQualify: 100, password: "Free to Copy" };
     },
     editLevel(level) {
       this.editingId = level.id;
       this.levelForm = {
-        id: String(level.id), name: level.name, author: level.author || "",
+        id: String(level.id), position: this.levels.findIndex(item => item.id === level.id) + 1, name: level.name, author: level.author || "",
         creators: Array.isArray(level.creators) ? level.creators.join(", ") : "",
         verifier: level.verifier || "", verification: level.verification || "",
         percentToQualify: Number(level.percent_to_qualify || 100), password: level.password || "Free to Copy",
@@ -72,23 +72,47 @@ export default {
       this.error = ""; this.notice = "";
       const id = Number(this.levelForm.id);
       const percent = Number(this.levelForm.percentToQualify);
+      const requestedPosition = Number(this.levelForm.position);
       if (!Number.isSafeInteger(id) || id <= 0) { this.error = "Enter a valid numeric Geometry Dash level ID."; return; }
       if (!this.levelForm.name.trim()) { this.error = "Level name is required."; return; }
       if (!Number.isInteger(percent) || percent < 1 || percent > 100) { this.error = "Qualifying percent must be between 1 and 100."; return; }
+      const isEditing = this.editingId !== null;
+      const maxPosition = isEditing ? this.levels.length : this.levels.length + 1;
+      if (!Number.isInteger(requestedPosition) || requestedPosition < 1 || requestedPosition > maxPosition) {
+        this.error = `Choose a list position between 1 and ${maxPosition}.`; return;
+      }
       const creators = this.levelForm.creators.split(",").map(value => value.trim()).filter(Boolean);
+      const targetPosition = requestedPosition - 1;
       const payload = {
-        id, name: this.levelForm.name.trim(), author: this.levelForm.author.trim(),
+        id, position: targetPosition, name: this.levelForm.name.trim(), author: this.levelForm.author.trim(),
         creators, verifier: this.levelForm.verifier.trim(), verification: this.levelForm.verification.trim(),
         percent_to_qualify: percent, password: this.levelForm.password.trim() || "Free to Copy",
       };
       this.saving = true;
       try {
-        if (this.editingId !== null) {
+        const ordered = [...this.levels].sort((a, b) => a.position - b.position);
+        if (isEditing) {
+          const oldPosition = ordered.findIndex(level => level.id === this.editingId);
+          if (oldPosition < 0) throw new Error("Could not find the level being edited.");
+          if (targetPosition < oldPosition) {
+            for (const level of ordered.slice(targetPosition, oldPosition)) {
+              const { error } = await supabase.from("levels").update({ position: level.position + 1 }).eq("id", level.id);
+              if (error) throw error;
+            }
+          } else if (targetPosition > oldPosition) {
+            for (const level of ordered.slice(oldPosition + 1, targetPosition + 1)) {
+              const { error } = await supabase.from("levels").update({ position: level.position - 1 }).eq("id", level.id);
+              if (error) throw error;
+            }
+          }
           const { error } = await supabase.from("levels").update(payload).eq("id", this.editingId);
           if (error) throw error;
           this.notice = "Level updated.";
         } else {
-          payload.position = this.levels.length;
+          for (const level of ordered.filter(item => item.position >= targetPosition)) {
+            const { error } = await supabase.from("levels").update({ position: level.position + 1 }).eq("id", level.id);
+            if (error) throw error;
+          }
           const { error } = await supabase.from("levels").insert(payload);
           if (error) throw error;
           this.notice = "Level added.";
@@ -144,7 +168,7 @@ export default {
           <div class="admin-section-heading"><div><h2>{{ editingId === null ? "Add a level" : "Edit level" }}</h2><p>Changes are saved directly to the live list.</p></div><button v-if="editingId !== null" class="admin-secondary" @click="resetLevelForm">Cancel edit</button></div>
           <form class="admin-level-form" @submit.prevent="saveLevel">
             <label>Geometry Dash level ID<input v-model="levelForm.id" type="number" min="1" required :disabled="editingId !== null"></label>
-            <label>Level name<input v-model="levelForm.name" maxlength="120" required></label>
+            <label>List position <span>Enter the rank this level should have</span><input v-model="levelForm.position" type="number" min="1" :max="editingId === null ? levels.length + 1 : levels.length" step="1" required></label>\n            <label>Level name<input v-model="levelForm.name" maxlength="120" required></label>
             <label>Author<input v-model="levelForm.author"></label>
             <label>Creators <span>Separate multiple names with commas</span><input v-model="levelForm.creators"></label>
             <label>Verifier<input v-model="levelForm.verifier"></label>
