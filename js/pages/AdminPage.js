@@ -1,0 +1,191 @@
+import { supabase } from "../supabase.js";
+
+export default {
+  data: () => ({
+    checking: true,
+    allowed: false,
+    loading: false,
+    activeTab: "levels",
+    levels: [],
+    accounts: [],
+    submissions: [],
+    error: "",
+    notice: "",
+    saving: false,
+    editingId: null,
+    levelForm: { id: "", name: "", author: "", creators: "", verifier: "", verification: "", percentToQualify: 100, password: "Free to Copy" },
+  }),
+  computed: {
+    pendingSubmissions() { return this.submissions.filter(item => item.status === "pending"); },
+  },
+  async mounted() {
+    await this.checkAccess();
+    if (this.allowed) await this.loadAll();
+  },
+  methods: {
+    async checkAccess() {
+      this.checking = true;
+      if (!supabase) { this.error = "The account system is not connected."; this.checking = false; return; }
+      const { data, error } = await supabase.rpc("is_admin");
+      if (error) this.error = error.message;
+      this.allowed = data === true;
+      this.checking = false;
+    },
+    async loadAll() {
+      this.loading = true;
+      this.error = "";
+      try {
+        const [levelsResult, accountsResult, rolesResult, submissionsResult] = await Promise.all([
+          supabase.from("levels").select("*").order("position", { ascending: true }),
+          supabase.from("profiles").select("id, username, created_at").order("created_at", { ascending: false }),
+          supabase.from("admin_roles").select("user_id"),
+          supabase.from("record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
+        ]);
+        for (const result of [levelsResult, accountsResult, rolesResult, submissionsResult]) if (result.error) throw result.error;
+        this.levels = levelsResult.data || [];
+        const admins = new Set((rolesResult.data || []).map(role => role.user_id));
+        this.accounts = (accountsResult.data || []).map(account => ({ ...account, isAdmin: admins.has(account.id) }));
+        const usernames = new Map(this.accounts.map(account => [account.id, account.username || "Player"]));
+        this.submissions = (submissionsResult.data || []).map(item => ({ ...item, username: usernames.get(item.user_id) || "Player" }));
+      } catch (error) {
+        this.error = error.message || "Could not load admin data.";
+      } finally {
+        this.loading = false;
+      }
+    },
+    resetLevelForm() {
+      this.editingId = null;
+      this.levelForm = { id: "", name: "", author: "", creators: "", verifier: "", verification: "", percentToQualify: 100, password: "Free to Copy" };
+    },
+    editLevel(level) {
+      this.editingId = level.id;
+      this.levelForm = {
+        id: String(level.id), name: level.name, author: level.author || "",
+        creators: Array.isArray(level.creators) ? level.creators.join(", ") : "",
+        verifier: level.verifier || "", verification: level.verification || "",
+        percentToQualify: Number(level.percent_to_qualify || 100), password: level.password || "Free to Copy",
+      };
+      this.activeTab = "levels";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    async saveLevel() {
+      this.error = ""; this.notice = "";
+      const id = Number(this.levelForm.id);
+      const percent = Number(this.levelForm.percentToQualify);
+      if (!Number.isSafeInteger(id) || id <= 0) { this.error = "Enter a valid numeric Geometry Dash level ID."; return; }
+      if (!this.levelForm.name.trim()) { this.error = "Level name is required."; return; }
+      if (!Number.isInteger(percent) || percent < 1 || percent > 100) { this.error = "Qualifying percent must be between 1 and 100."; return; }
+      const creators = this.levelForm.creators.split(",").map(value => value.trim()).filter(Boolean);
+      const payload = {
+        id, name: this.levelForm.name.trim(), author: this.levelForm.author.trim(),
+        creators, verifier: this.levelForm.verifier.trim(), verification: this.levelForm.verification.trim(),
+        percent_to_qualify: percent, password: this.levelForm.password.trim() || "Free to Copy",
+      };
+      this.saving = true;
+      try {
+        if (this.editingId !== null) {
+          const { error } = await supabase.from("levels").update(payload).eq("id", this.editingId);
+          if (error) throw error;
+          this.notice = "Level updated.";
+        } else {
+          payload.position = this.levels.length;
+          const { error } = await supabase.from("levels").insert(payload);
+          if (error) throw error;
+          this.notice = "Level added.";
+        }
+        this.resetLevelForm();
+        await this.loadAll();
+      } catch (error) { this.error = error.message || "Could not save this level."; }
+      finally { this.saving = false; }
+    },
+    async deleteLevel(level) {
+      if (!window.confirm("Delete " + level.name + "? This cannot be undone.")) return;
+      this.error = ""; this.notice = "";
+      const { error } = await supabase.from("levels").delete().eq("id", level.id);
+      if (error) this.error = error.message;
+      else { this.notice = "Level deleted."; await this.loadAll(); }
+    },
+    async toggleAdmin(account) {
+      this.error = ""; this.notice = "";
+      const { error } = await supabase.rpc("set_admin_role", { target_user_id: account.id, make_admin: !account.isAdmin });
+      if (error) { this.error = error.message; return; }
+      this.notice = account.isAdmin ? "Admin access removed." : "Admin access granted.";
+      await this.loadAll();
+    },
+    async reviewSubmission(item, decision) {
+      this.error = ""; this.notice = "";
+      const { error } = await supabase.rpc("review_record_submission", { submission_id: item.id, decision });
+      if (error) { this.error = error.message; return; }
+      this.notice = decision === "approved" ? "Record approved and added to the level." : "Record rejected.";
+      await this.loadAll();
+    },
+    formatDate(value) { return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); },
+  },
+  template: `
+    <main class="site-main admin-page">
+      <div v-if="checking" class="admin-state">Checking admin access…</div>
+      <section v-else-if="!allowed" class="admin-denied">
+        <span class="eyebrow">The Bottom List</span><h1 class="page-heading">Admin access required</h1>
+        <p>This account does not have permission to use the admin panel.</p>
+        <router-link to="/">Back to the list</router-link>
+      </section>
+      <template v-else>
+        <div class="admin-heading"><div><span class="eyebrow">Site management</span><h1 class="page-heading">Admin Panel</h1><p>Manage levels, accounts, and player submissions.</p></div><button class="admin-refresh" @click="loadAll" :disabled="loading">{{ loading ? "Refreshing…" : "Refresh" }}</button></div>
+        <div class="admin-tabs">
+          <button :class="{ active: activeTab === 'levels' }" @click="activeTab = 'levels'">Levels <span>{{ levels.length }}</span></button>
+          <button :class="{ active: activeTab === 'accounts' }" @click="activeTab = 'accounts'">Accounts <span>{{ accounts.length }}</span></button>
+          <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingSubmissions.length }} pending</span></button>
+        </div>
+        <div v-if="error" class="admin-message admin-error" role="alert">{{ error }}</div>
+        <div v-if="notice" class="admin-message admin-success" role="status">{{ notice }}</div>
+        <div v-if="loading" class="admin-state">Loading admin data…</div>
+
+        <section v-else-if="activeTab === 'levels'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>{{ editingId === null ? "Add a level" : "Edit level" }}</h2><p>Changes are saved directly to the live list.</p></div><button v-if="editingId !== null" class="admin-secondary" @click="resetLevelForm">Cancel edit</button></div>
+          <form class="admin-level-form" @submit.prevent="saveLevel">
+            <label>Geometry Dash level ID<input v-model="levelForm.id" type="number" min="1" required :disabled="editingId !== null"></label>
+            <label>Level name<input v-model="levelForm.name" maxlength="120" required></label>
+            <label>Author<input v-model="levelForm.author"></label>
+            <label>Creators <span>Separate multiple names with commas</span><input v-model="levelForm.creators"></label>
+            <label>Verifier<input v-model="levelForm.verifier"></label>
+            <label>Verification video URL<input v-model="levelForm.verification" type="url" placeholder="https://…"></label>
+            <label>Qualifying percent<input v-model="levelForm.percentToQualify" type="number" min="1" max="100" required></label>
+            <label>Password<input v-model="levelForm.password"></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="saving">{{ saving ? "Saving…" : editingId === null ? "Add level" : "Save changes" }}</button></div>
+          </form>
+          <div class="admin-list-heading"><h2>Current levels</h2><span>{{ levels.length }} total</span></div>
+          <div class="admin-data-list">
+            <article v-for="(level, index) in levels" :key="level.id" class="admin-data-row">
+              <div class="admin-row-main"><span class="admin-row-rank">#{{ index + 1 }}</span><div><strong>{{ level.name }}</strong><small>ID {{ level.id }} · {{ level.author || "Unknown author" }}</small></div></div>
+              <div class="admin-row-actions"><button class="admin-secondary" @click="editLevel(level)">Edit</button><button class="admin-danger" @click="deleteLevel(level)">Delete</button></div>
+            </article>
+            <p v-if="!levels.length" class="admin-empty">No levels yet.</p>
+          </div>
+        </section>
+
+        <section v-else-if="activeTab === 'accounts'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>Accounts</h2><p>Grant or remove administrator access.</p></div><span>{{ accounts.length }} registered</span></div>
+          <div class="admin-data-list">
+            <article v-for="account in accounts" :key="account.id" class="admin-data-row">
+              <div class="admin-row-main"><div><strong>{{ account.username || "No username" }}</strong><small>Joined {{ formatDate(account.created_at) }} · {{ account.id }}</small></div></div>
+              <div class="admin-row-actions"><span v-if="account.isAdmin" class="admin-role-tag">Admin</span><button :class="account.isAdmin ? 'admin-danger' : 'admin-secondary'" @click="toggleAdmin(account)">{{ account.isAdmin ? "Remove admin" : "Make admin" }}</button></div>
+            </article>
+            <p v-if="!accounts.length" class="admin-empty">No accounts found.</p>
+          </div>
+          <p class="admin-note">Account deletion, suspension, and email changes require additional secure account-management actions and are not exposed here yet.</p>
+        </section>
+
+        <section v-else class="admin-section">
+          <div class="admin-section-heading"><div><h2>Record submissions</h2><p>Review player proof before adding it to the public list.</p></div><span>{{ pendingSubmissions.length }} awaiting review</span></div>
+          <div class="admin-data-list">
+            <article v-for="item in submissions" :key="item.id" class="admin-submission-row">
+              <div class="admin-submission-info"><div class="admin-submission-title"><strong>{{ item.username }}</strong><span>{{ item.level_name }} · {{ item.percent }}%</span><span class="admin-status" :class="'admin-status-' + item.status">{{ item.status }}</span></div><small>{{ formatDate(item.created_at) }}<template v-if="item.refresh_rate"> · {{ item.refresh_rate }}Hz</template></small><a :href="item.proof_url" target="_blank" rel="noopener noreferrer">Open proof ↗</a></div>
+              <div v-if="item.status === 'pending'" class="admin-row-actions"><button class="admin-primary" @click="reviewSubmission(item, 'approved')">Approve</button><button class="admin-danger" @click="reviewSubmission(item, 'rejected')">Deny</button></div>
+            </article>
+            <p v-if="!submissions.length" class="admin-empty">No submissions yet.</p>
+          </div>
+        </section>
+      </template>
+    </main>
+  `,
+};
