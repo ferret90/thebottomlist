@@ -29,20 +29,21 @@
 }
 .dropdown-menu a { display: block; padding: 11px 12px; color: var(--muted); font: 400 1.25rem Oswald, sans-serif; }
 .dropdown-menu a:hover { color: white; background: var(--surface-hover); }
-.nav-account { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
-.auth-button, .more-button {
+.nav-account { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; }
+.account-wrap { position: relative; }
+.account-button { width: 58px; height: 58px; border: 2px solid #090909; border-radius: 50%; background: #333; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.avatar-head { width: 24px; height: 24px; background: #050505; border-radius: 50%; margin-top: -8px; position: relative; }
+.avatar-head::after { content: ""; position: absolute; width: 42px; height: 25px; background: #050505; border-radius: 50% 50% 35% 35%; top: 22px; left: 50%; transform: translateX(-50%); }
+.more-button {
   min-height: 42px; padding: 9px 16px; border: 1px solid #555; border-radius: 4px;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  color: #eee; font: 400 1.15rem Oswald, sans-serif; white-space: nowrap;
-  transition: background .15s ease, border-color .15s ease;
+  color: #eee; background: transparent; font: 400 1.15rem Oswald, sans-serif; white-space: nowrap;
+  cursor: pointer; transition: background .15s ease, border-color .15s ease;
 }
-.signup-button { background: var(--accent); border-color: var(--accent); color: #111; }
-.signup-button:hover { background: #ffad33; border-color: #ffad33; }
-.login-button { background: transparent; }
-.login-button:hover, .more-button:hover { background: var(--surface-hover); border-color: #888; }
-.account-wrap { position: relative; }
-.more-button { background: transparent; cursor: pointer; }
+.more-button:hover { background: var(--surface-hover); border-color: #888; }
 .account-menu { right: 0; left: auto; top: calc(100% + 16px); min-width: 188px; }
+.auth-menu-link { color: var(--muted); }
+.dropdown-menu .signup-menu-link { color: var(--accent); }
 .mobile-menu-button { display: none; background: none; border: 0; color: white; font-size: 1.8rem; }
 @media (max-width: 1050px) {
   .nav-inner { gap: 22px; }
@@ -62,5 +63,6 @@
   .nav-link, .nav-trigger { width: 100%; text-align: left; padding: 12px; font-size: 1.25rem; }
   .nav-dropdown { width: 100%; }
   .dropdown-menu { position: static; margin: 0 0 6px 12px; box-shadow: none; }
-  .nav-account { gap: 12px; }
+  .nav-account { gap: 10px; }
+  .account-button { width: 42px; height: 42px; }
 }
