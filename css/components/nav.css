@@ -1,0 +1,62 @@
+.site-header {
+  height: 108px; flex: 0 0 108px; background: var(--header);
+  border-bottom: 1px solid #303030; position: relative; z-index: 20;
+}
+.nav-inner {
+  width: min(100% - 44px, 1600px); height: 100%; margin: 0 auto;
+  display: flex; align-items: center; gap: clamp(24px, 4vw, 76px);
+}
+.brand { display: inline-flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+.brand-mark {
+  width: 58px; height: 58px; border: 3px solid #050505; border-radius: 50%;
+  display: grid; place-items: center; background: #12c5e9; color: #071014;
+  font: 700 1.35rem Oswald, sans-serif; box-shadow: inset 0 0 0 3px #fff;
+}
+.brand-name { font: 600 clamp(1.35rem, 2vw, 2rem)/1 Oswald, sans-serif; white-space: nowrap; text-shadow: 2px 2px #000; }
+.primary-nav { display: flex; align-items: center; justify-content: space-evenly; gap: clamp(18px, 4vw, 72px); flex: 1; }
+.nav-link, .nav-trigger {
+  color: var(--muted); background: none; border: 0; padding: 12px 0;
+  font: 400 clamp(1.2rem, 2vw, 1.8rem)/1.2 Oswald, sans-serif; white-space: nowrap;
+  transition: color .15s ease;
+}
+.nav-link:hover, .nav-trigger:hover, .nav-link.router-link-active { color: #fff; }
+.nav-dropdown { position: relative; }
+.nav-trigger { display: inline-flex; align-items: center; gap: 10px; }
+.chevron { width: 11px; height: 11px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); }
+.dropdown-menu {
+  position: absolute; top: calc(100% + 22px); left: -18px; min-width: 190px;
+  padding: 8px; background: var(--header); border: 1px solid #111; box-shadow: 0 12px 28px #0008;
+}
+.dropdown-menu a { display: block; padding: 11px 12px; color: var(--muted); font: 400 1.25rem Oswald, sans-serif; }
+.dropdown-menu a:hover { color: white; background: var(--surface-hover); }
+.nav-account { display: flex; align-items: center; gap: 22px; flex: 0 0 auto; }
+.currency { display: flex; align-items: center; gap: 12px; font: 500 1.3rem Oswald, sans-serif; }
+.currency-icon { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); border: 3px solid #050505; color: #111; display: grid; place-items: center; font: 500 1.8rem Oswald, sans-serif; }
+.account-wrap { position: relative; }
+.account-button { width: 58px; height: 58px; border: 2px solid #090909; border-radius: 50%; background: #333; display: grid; place-items: center; overflow: hidden; }
+.avatar-head { width: 24px; height: 24px; background: #050505; border-radius: 50%; margin-top: -8px; position: relative; }
+.avatar-head::after { content: ""; position: absolute; width: 42px; height: 25px; background: #050505; border-radius: 50% 50% 35% 35%; top: 22px; left: 50%; transform: translateX(-50%); }
+.account-menu { right: 0; left: auto; top: calc(100% + 16px); min-width: 188px; }
+.mobile-menu-button { display: none; background: none; border: 0; color: white; font-size: 1.8rem; }
+@media (max-width: 1050px) {
+  .nav-inner { gap: 22px; }
+  .primary-nav { gap: 22px; }
+  .nav-link, .nav-trigger { font-size: 1.2rem; }
+  .brand-mark { width: 48px; height: 48px; }
+}
+@media (max-width: 760px) {
+  .site-header { height: auto; min-height: 78px; flex-basis: auto; }
+  .nav-inner { min-height: 78px; width: calc(100% - 28px); flex-wrap: wrap; gap: 12px; }
+  .brand { flex: 1; }
+  .brand-mark { width: 44px; height: 44px; }
+  .brand-name { font-size: 1.35rem; }
+  .mobile-menu-button { display: block; }
+  .primary-nav { display: none; order: 3; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 0 12px; }
+  .primary-nav.mobile-open { display: flex; }
+  .nav-link, .nav-trigger { width: 100%; text-align: left; padding: 12px; font-size: 1.25rem; }
+  .nav-dropdown { width: 100%; }
+  .dropdown-menu { position: static; margin: 0 0 6px 12px; box-shadow: none; }
+  .nav-account { gap: 12px; }
+  .currency-icon { width: 36px; height: 36px; font-size: 1.3rem; }
+  .account-button { width: 42px; height: 42px; }
+}
