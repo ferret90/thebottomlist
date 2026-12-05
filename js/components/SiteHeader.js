@@ -45,23 +45,14 @@ export default {
               <template v-if="store.user">
                 <div class="account-email">{{ store.user.user_metadata?.username || store.user.email }}</div>
                 <router-link to="/profile" @click="accountOpen = false">Profile</router-link>
+                <router-link to="/clans" @click="accountOpen = false">Clans</router-link>
+                <router-link to="/shop" @click="accountOpen = false">Shop</router-link>
                 <a href="#" @click.prevent="signOut">Sign out</a>
               </template>
               <template v-else>
                 <router-link class="auth-menu-link signup-menu-link" to="/signup" @click="accountOpen = false">Sign up</router-link>
                 <router-link class="auth-menu-link" to="/login" @click="accountOpen = false">Log in</router-link>
               </template>
-            </div>
-          </div>
-          <div class="account-wrap">
-            <button class="more-button" @click="moreOpen = !moreOpen" :aria-expanded="moreOpen">
-              More <span class="chevron"></span>
-            </button>
-            <div v-if="moreOpen" class="dropdown-menu account-menu">
-              <router-link to="/profile" @click="moreOpen = false">Profile</router-link>
-              <router-link to="/clans" @click="moreOpen = false">Clans</router-link>
-              <router-link to="/shop" @click="moreOpen = false">Shop</router-link>
-              <a v-if="store.user" href="#" @click.prevent="signOut">Sign out</a>
             </div>
           </div>
         </div>
