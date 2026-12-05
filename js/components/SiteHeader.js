@@ -26,9 +26,11 @@ export default {
         </nav>
 
         <div class="nav-account">
+          <router-link class="auth-button signup-button" to="/signup">Sign up</router-link>
+          <router-link class="auth-button login-button" to="/login">Log in</router-link>
           <div class="account-wrap">
-            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu">
-              <span class="avatar-head"></span>
+            <button class="more-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen">
+              More <span class="chevron"></span>
             </button>
             <div v-if="accountOpen" class="dropdown-menu account-menu">
               <router-link to="/profile" @click="accountOpen = false">Profile</router-link>
