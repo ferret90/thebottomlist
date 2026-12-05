@@ -1,0 +1,43 @@
+.auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: clamp(42px, 8vh, 88px);
+  padding-bottom: 64px;
+}
+.auth-card {
+  width: min(100%, 480px);
+  padding: clamp(24px, 5vw, 42px);
+  background: var(--surface);
+  border: 1px solid #353535;
+  border-radius: 8px;
+  box-shadow: 0 18px 50px #0003;
+}
+.auth-heading { margin-bottom: 28px; }
+.auth-heading .eyebrow { display: block; margin-bottom: 12px; }
+.auth-heading p { color: var(--muted); line-height: 1.6; margin: 12px 0 0; }
+.auth-form { display: flex; flex-direction: column; gap: 10px; }
+.auth-form label { color: var(--muted-strong); font-size: .9rem; font-weight: 600; margin-top: 8px; }
+.auth-form input {
+  width: 100%; min-height: 46px; padding: 11px 13px;
+  color: var(--text); background: #191919; border: 1px solid #484848;
+  border-radius: 4px; outline: none;
+}
+.auth-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.auth-form input::placeholder { color: #777; }
+.auth-submit {
+  min-height: 48px; margin-top: 12px; padding: 12px 18px;
+  border: 0; border-radius: 4px; background: var(--accent); color: #151515;
+  font: 600 1.1rem Oswald, sans-serif; cursor: pointer;
+}
+.auth-submit:hover { background: #ffad33; }
+.auth-submit:disabled { opacity: .6; cursor: wait; }
+.auth-message { margin: 8px 0 0; padding: 11px 12px; border-radius: 4px; line-height: 1.5; font-size: .9rem; }
+.auth-error { color: #ffb3b3; background: #5a2020; }
+.auth-success { color: #b8edc3; background: #1d4729; }
+.auth-notice { padding: 16px; border: 1px solid #65502c; background: #3b2d18; border-radius: 5px; line-height: 1.55; }
+.auth-notice p { margin: 8px 0 0; color: #e0d2bd; font-size: .92rem; }
+.auth-notice code { color: #fff; }
+.auth-switch { margin: 24px 0 0; text-align: center; color: var(--muted); font-size: .92rem; }
+.auth-switch a { color: var(--accent); font-weight: 600; margin-left: 4px; }
+.account-email { padding: 10px 12px 12px; color: var(--muted); font: 500 .8rem Inter, sans-serif; border-bottom: 1px solid #444; overflow-wrap: anywhere; }
