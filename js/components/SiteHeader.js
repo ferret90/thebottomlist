@@ -6,7 +6,6 @@ export default {
       <div class="nav-inner">
         <router-link class="brand" to="/" aria-label="The Bottom List home">
           <span class="brand-mark">BL</span>
-          <span class="brand-name">The Bottom List</span>
         </router-link>
 
         <button class="mobile-menu-button" @click="mobileOpen = !mobileOpen" :aria-expanded="mobileOpen" aria-label="Toggle navigation">☰</button>
