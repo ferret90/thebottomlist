@@ -1,6 +1,6 @@
 export default {
   props: { store: { type: Object, required: true } },
-  data: () => ({ listOpen: false, accountOpen: false, mobileOpen: false }),
+  data: () => ({ listOpen: false, accountOpen: false, moreOpen: false, mobileOpen: false }),
   template: `
     <header class="site-header">
       <div class="nav-inner">
@@ -26,17 +26,24 @@ export default {
         </nav>
 
         <div class="nav-account">
-          <router-link class="auth-button signup-button" to="/signup">Sign up</router-link>
-          <router-link class="auth-button login-button" to="/login">Log in</router-link>
           <div class="account-wrap">
-            <button class="more-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen">
-              More <span class="chevron"></span>
+            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu">
+              <span class="avatar-head"></span>
             </button>
             <div v-if="accountOpen" class="dropdown-menu account-menu">
-              <router-link to="/profile" @click="accountOpen = false">Profile</router-link>
-              <router-link to="/clans" @click="accountOpen = false">Clans</router-link>
-              <router-link to="/shop" @click="accountOpen = false">Shop</router-link>
-              <a href="#" @click.prevent="accountOpen = false">Sign out</a>
+              <router-link class="auth-menu-link signup-menu-link" to="/signup" @click="accountOpen = false">Sign up</router-link>
+              <router-link class="auth-menu-link" to="/login" @click="accountOpen = false">Log in</router-link>
+            </div>
+          </div>
+          <div class="account-wrap">
+            <button class="more-button" @click="moreOpen = !moreOpen" :aria-expanded="moreOpen">
+              More <span class="chevron"></span>
+            </button>
+            <div v-if="moreOpen" class="dropdown-menu account-menu">
+              <router-link to="/profile" @click="moreOpen = false">Profile</router-link>
+              <router-link to="/clans" @click="moreOpen = false">Clans</router-link>
+              <router-link to="/shop" @click="moreOpen = false">Shop</router-link>
+              <a href="#" @click.prevent="moreOpen = false">Sign out</a>
             </div>
           </div>
         </div>
