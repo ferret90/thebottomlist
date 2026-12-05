@@ -1,6 +1,7 @@
 import MainList from "./pages/MainList.js";
 import Placeholder from "./pages/Placeholder.js";
 import AuthPage from "./pages/AuthPage.js";
+import ProfilePage from "./pages/ProfilePage.js";
 
 export default [
   { path: "/", component: MainList },
@@ -9,7 +10,8 @@ export default [
   { path: "/leaderboard", component: Placeholder, props: { title: "Leaderboard", description: "Player rankings and statistics will live here." } },
   { path: "/map-packs", component: Placeholder, props: { title: "Map Packs", description: "Explore community map packs." } },
   { path: "/submit", component: Placeholder, props: { title: "Submit a Record", description: "Record submission forms will be added here." } },
-  { path: "/profile", component: Placeholder, props: { title: "Profile", description: "Player profiles will be added here." } },
+  { path: "/profile", component: ProfilePage },
+  { path: "/u/:username", component: ProfilePage },
   { path: "/clans", component: Placeholder, props: { title: "Clans", description: "Create and explore clans." } },
   { path: "/shop", component: Placeholder, props: { title: "Shop", description: "The community shop will be added here." } },
   { path: "/signup", component: AuthPage, props: { mode: "signup" } },
