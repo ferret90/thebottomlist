@@ -316,7 +316,7 @@ export default {
         <router-link class="profile-action" to="/login">Log in</router-link>
       </section>
       <section v-else-if="!profile" class="profile-empty">
-        <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : "The Bottom List player" }}</span>
+        <span class="eyebrow">The Bottom List player</span>
         <h1 class="page-heading">{{ routeUsername ? "Player not found" : "Profile not found" }}</h1>
         <p>{{ routeUsername ? "We couldn't find a player with that username." : "Your profile hasn't been created yet. Try signing out and back in." }}</p>
         <router-link v-if="!routeUsername" class="profile-action" to="/">Back to the list</router-link>
@@ -329,7 +329,7 @@ export default {
             <span v-else>{{ initials }}</span>
           </div>
           <div class="profile-identity">
-            <span class="eyebrow">The Bottom List player</span>
+            <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : "The Bottom List player" }}</span>
             <h1 class="page-heading">{{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
