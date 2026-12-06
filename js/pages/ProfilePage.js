@@ -13,6 +13,7 @@ export default {
     uploading: "",
     editOpen: false,
     bio: "",
+    displayName: "",
     socialUrl: "",
   }),
   computed: {
@@ -63,7 +64,7 @@ export default {
       }
 
       try {
-        let query = supabase.from("profiles").select("id, username, created_at, bio, social_url, avatar_url, banner_url");
+        let query = supabase.from("profiles").select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url");
         if (this.routeUsername) {
           query = query.eq("username", this.routeUsername);
         } else {
@@ -80,6 +81,7 @@ export default {
         if (error) throw error;
         this.profile = data;
         this.bio = data?.bio || "";
+        this.displayName = data?.display_name || "";
         this.socialUrl = data?.social_url || "";
       } catch (error) {
         this.error = error?.message || "Could not load this profile.";
@@ -92,8 +94,13 @@ export default {
       this.error = "";
       this.notice = "";
       const bio = this.bio.trim();
+      const displayName = this.displayName.trim();
       const socialUrl = this.socialUrl.trim();
 
+      if (displayName.length > 32) {
+        this.error = "Your display name must be 32 characters or fewer.";
+        return;
+      }
       if (bio.length > 300) {
         this.error = "Your bio must be 300 characters or fewer.";
         return;
@@ -111,12 +118,13 @@ export default {
       try {
         const { data, error } = await supabase
           .from("profiles")
-          .update({ bio, social_url: socialUrl })
+          .update({ display_name: displayName, bio, social_url: socialUrl })
           .eq("id", this.profile.id)
-          .select("id, username, created_at, bio, social_url, avatar_url, banner_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url")
           .single();
         if (error) throw error;
         this.profile = data;
+        if (this.$root.store) this.$root.store.displayName = data.display_name || "";
         this.editOpen = false;
         this.notice = "Profile details saved.";
       } catch (error) {
@@ -156,7 +164,7 @@ export default {
           .from("profiles")
           .update({ [field]: publicData.publicUrl })
           .eq("id", this.profile.id)
-          .select("id, username, created_at, bio, social_url, avatar_url, banner_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -187,7 +195,7 @@ export default {
           .from("profiles")
           .update({ [field]: null })
           .eq("id", this.profile.id)
-          .select("id, username, created_at, bio, social_url, avatar_url, banner_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -223,7 +231,7 @@ export default {
           </div>
           <div class="profile-identity">
             <span class="eyebrow">The Bottom List player</span>
-            <h1 class="page-heading">{{ profile.username || "Player" }}</h1>
+            <h1 class="page-heading">{{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
           <span v-if="isOwnProfile" class="profile-owner-tag">Your profile</span>
@@ -238,6 +246,8 @@ export default {
             <button class="profile-edit-toggle" @click="editOpen = !editOpen">{{ editOpen ? "Close" : "Edit details" }}</button>
           </div>
           <div v-if="editOpen" class="profile-edit-form">
+            <label for="profile-display-name">Display name <span>{{ displayName.length }}/32</span></label>
+            <input id="profile-display-name" v-model="displayName" maxlength="32" type="text" placeholder="Your display name">
             <label for="profile-bio">Bio <span>{{ bio.length }}/300</span></label>
             <textarea id="profile-bio" v-model="bio" maxlength="300" rows="3" placeholder="Tell the community a little about yourself…"></textarea>
             <label for="profile-social">Social link <span>Optional</span></label>
