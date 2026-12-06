@@ -57,3 +57,7 @@
 
 .admin-level-form select { width:100%; padding:11px 12px; color:var(--text); background:#191919; border:1px solid #414141; border-radius:5px; }
 .admin-level-form select:focus { outline:none; border-color:var(--accent); }
+
+.admin-title-actions { align-items:center; }
+.admin-title-color { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:.76rem; }
+.admin-title-color input[type="color"] { width:38px; height:34px; padding:3px; border:1px solid #555; border-radius:5px; background:#191919; cursor:pointer; }
