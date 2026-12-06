@@ -20,6 +20,7 @@ export default {
     selectedTitleId: "",
     activity: [],
     activityLoading: false,
+    achievements: [],
   }),
   computed: {
     routeUsername() {
@@ -136,6 +137,16 @@ export default {
           if (titleError) throw titleError;
           this.profile.active_title_name = activeTitle?.name || "";
           this.profile.active_title_color = activeTitle?.color || "";
+        }
+        this.achievements = [];
+        if (data?.id) {
+          if (this.isOwnProfile) {
+            const { error: syncError } = await supabase.rpc("sync_my_achievements");
+            if (syncError) throw syncError;
+          }
+          const { data: earned, error: earnedError } = await supabase.from("user_achievements").select("achievement_id, created_at, achievements(id, name, description, icon)").eq("user_id", data.id).order("created_at", { ascending: false });
+          if (earnedError) throw earnedError;
+          this.achievements = (earned || []).map(item => ({ ...item.achievements, earned_at: item.created_at })).filter(item => item.id);
         }
       } catch (error) {
         this.error = error?.message || "Could not load this profile.";
@@ -404,6 +415,16 @@ export default {
               </label>
               <button v-if="profile.background_url" class="profile-remove-button" @click="removeImage('background')">Remove</button>
             </div>
+          </div>
+        </section>
+
+
+        <section v-if="achievements.length" class="profile-achievements-panel">
+          <div class="profile-section-heading"><div><h2>Achievements</h2><p>{{ achievements.length }} badges earned</p></div><router-link to="/achievements">View all</router-link></div>
+          <div class="profile-achievement-list">
+            <article v-for="item in achievements" :key="item.id" class="profile-achievement-badge" :title="item.description">
+              <span>{{ item.icon }}</span><strong>{{ item.name }}</strong>
+            </article>
           </div>
         </section>
 
