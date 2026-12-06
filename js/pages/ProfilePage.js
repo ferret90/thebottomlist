@@ -81,6 +81,40 @@ export default {
 
         const { data, error } = await query.maybeSingle();
         if (error) throw error;
+        if (!data && this.routeUsername) {
+          const [mainLevels, challengeLevels] = await Promise.all([
+            supabase.from("levels").select("name, verifier, records"),
+            supabase.from("challenge_levels").select("name, verifier, records"),
+          ]);
+          if (mainLevels.error) throw mainLevels.error;
+          if (challengeLevels.error) throw challengeLevels.error;
+          const allLevels = [
+            ...(mainLevels.data || []),
+            ...(challengeLevels.data || []),
+          ];
+          let matchedName = "";
+          for (const level of allLevels) {
+            const verifier = (level.verifier || "").trim();
+            const record = (level.records || []).find(item =>
+              (item.user || "").trim().toLowerCase() === this.routeUsername
+            );
+            if (verifier.toLowerCase() === this.routeUsername) matchedName = verifier;
+            if (record && !matchedName) matchedName = (record.user || "").trim();
+          }
+          if (matchedName) {
+            data = {
+              id: null,
+              username: matchedName,
+              display_name: matchedName,
+              created_at: null,
+              bio: "",
+              social_url: "",
+              avatar_url: "",
+              banner_url: "",
+              is_community: true,
+            };
+          }
+        }
         this.profile = data;
         this.bio = data?.bio || "";
         if (data) await this.loadActivity();
@@ -104,21 +138,37 @@ export default {
         if (mainResult.error) throw mainResult.error;
         if (challengeResult.error) throw challengeResult.error;
         const username = (this.profile.username || "").toLowerCase();
-        const collect = (levels, listType) => (levels || []).flatMap(level =>
-          (Array.isArray(level.records) ? level.records : [])
-            .filter(record => (record.user || "").toLowerCase() === username)
+        const collect = (levels, listType) => (levels || []).flatMap(level => {
+          const records = (Array.isArray(level.records) ? level.records : [])
+            .filter(record => (record.user || "").trim().toLowerCase() === username)
             .map((record, index) => ({
-              key: listType + "-" + level.id + "-" + index,
+              key: listType + "-record-" + level.id + "-" + index,
               levelId: level.id,
               levelName: level.name,
               position: Number(level.position || 0) + 1,
               listType,
+              type: "Record",
               percent: Number(record.percent || 0),
               refreshRate: record.hz || null,
               proofUrl: record.link || "",
               createdAt: record.created_at || null,
-            }))
-        );
+            }));
+          const verified = (level.verifier || "").trim().toLowerCase() === username
+            ? [{
+                key: listType + "-verified-" + level.id,
+                levelId: level.id,
+                levelName: level.name,
+                position: Number(level.position || 0) + 1,
+                listType,
+                type: "Verified",
+                percent: null,
+                refreshRate: null,
+                proofUrl: level.verification || "",
+                createdAt: null,
+              }]
+            : [];
+          return [...records, ...verified];
+        });
         this.activity = [
           ...collect(mainResult.data, "Main List"),
           ...collect(challengeResult.data, "Challenge List"),
@@ -266,7 +316,7 @@ export default {
         <router-link class="profile-action" to="/login">Log in</router-link>
       </section>
       <section v-else-if="!profile" class="profile-empty">
-        <span class="eyebrow">The Bottom List player</span>
+        <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : "The Bottom List player" }}</span>
         <h1 class="page-heading">{{ routeUsername ? "Player not found" : "Profile not found" }}</h1>
         <p>{{ routeUsername ? "We couldn't find a player with that username." : "Your profile hasn't been created yet. Try signing out and back in." }}</p>
         <router-link v-if="!routeUsername" class="profile-action" to="/">Back to the list</router-link>
@@ -326,27 +376,28 @@ export default {
         <section class="profile-content">
           <div class="profile-info-panel">
             <h2>About</h2>
-            <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
+            <p v-if="profile.is_community" class="profile-bio">This profile was automatically created from publicly listed records and verification credits. It is not connected to a registered account.</p>
+            <p v-else-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
             <p v-else class="profile-muted-copy">This player hasn't added a bio yet.</p>
             <div class="profile-info-row"><span>Username</span><strong>{{ profile.username || "Not set" }}</strong></div>
-            <div class="profile-info-row"><span>Joined</span><strong>{{ joinedDate }}</strong></div>
+            <div class="profile-info-row"><span>{{ profile.is_community ? "Account" : "Joined" }}</span><strong>{{ profile.is_community ? "Not registered" : joinedDate }}</strong></div>
             <a v-if="safeSocialUrl" class="profile-social-link" :href="safeSocialUrl" target="_blank" rel="noopener noreferrer">Visit social link ↗</a>
           </div>
           <div class="profile-activity-panel">
-            <div class="profile-section-heading"><div><h2>Activity</h2><p>{{ activity.length }} approved {{ activity.length === 1 ? "record" : "records" }}</p></div><span v-if="activityLoading">Loading…</span></div>
+            <div class="profile-section-heading"><div><h2>Activity</h2><p>{{ activity.length }} list {{ activity.length === 1 ? "contribution" : "contributions" }}</p></div><span v-if="activityLoading">Loading…</span></div>
             <div v-if="activityLoading && !activity.length" class="profile-activity-empty">Loading player activity…</div>
             <div v-else-if="activity.length" class="profile-activity-list">
               <article v-for="item in activity" :key="item.key" class="profile-activity-item">
                 <div class="profile-activity-item-top">
-                  <span class="profile-activity-list-tag">{{ item.listType }}</span>
+                  <span class="profile-activity-list-tag">{{ item.type }} · {{ item.listType }}</span>
                   <span class="profile-activity-rank">#{{ item.position }}</span>
                 </div>
                 <div class="profile-activity-item-main">
                   <strong>{{ item.levelName }}</strong>
-                  <span>{{ item.percent }}% completion<template v-if="item.refreshRate"> · {{ item.refreshRate }}Hz</template></span>
+                  <span><template v-if="item.type === 'Verified'">Level verified</template><template v-else>{{ item.percent }}% completion<template v-if="item.refreshRate"> · {{ item.refreshRate }}Hz</template></template></span>
                   <small v-if="item.createdAt">{{ formatActivityDate(item.createdAt) }}</small>
                 </div>
-                <a v-if="item.proofUrl" class="profile-activity-proof" :href="item.proofUrl" target="_blank" rel="noopener noreferrer">Watch proof ↗</a>
+                <a v-if="item.proofUrl" class="profile-activity-proof" :href="item.proofUrl" target="_blank" rel="noopener noreferrer">{{ item.type === "Verified" ? "Verification video ↗" : "Watch proof ↗" }}</a>
               </article>
             </div>
             <div v-else class="profile-activity-empty">
