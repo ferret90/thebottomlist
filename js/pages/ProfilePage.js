@@ -21,6 +21,7 @@ export default {
     activity: [],
     activityLoading: false,
     achievements: [],
+    stats: null,
   }),
   computed: {
     routeUsername() {
@@ -158,13 +159,63 @@ export default {
       if (!this.profile || !supabase) return;
       this.activityLoading = true;
       try {
-        const [mainResult, challengeResult] = await Promise.all([
-          supabase.from("levels").select("id, name, position, verifier, verification, records"),
-          supabase.from("challenge_levels").select("id, name, position, verifier, verification, records"),
+        const [mainResult, challengeResult, packsResult] = await Promise.all([
+          supabase.from("levels").select("id, name, position, verifier, verification, records").order("position", { ascending: true }),
+          supabase.from("challenge_levels").select("id, name, position, verifier, verification, records").order("position", { ascending: true }),
+          supabase.from("map_packs").select("id, list_type, level_ids, bonus_points"),
         ]);
         if (mainResult.error) throw mainResult.error;
         if (challengeResult.error) throw challengeResult.error;
-        const username = (this.profile.username || "").toLowerCase();
+        if (packsResult.error) throw packsResult.error;
+        const username = (this.profile.username || "").trim().toLowerCase();
+        const mainLevels = mainResult.data || [];
+        const challengeLevels = challengeResult.data || [];
+        const packs = packsResult.data || [];
+        const summarizeList = (levels, listType) => {
+          const ordered = [...levels].sort((a, b) => Number(a.position) - Number(b.position));
+          let points = 0, completions = 0, recordsSubmitted = 0, verifications = 0, highestCompleted = null;
+          const progress = new Map();
+          ordered.forEach((level, index) => {
+            const basePoints = ordered.length <= 1 ? 500 : Math.round(500 - (490 * index) / (ordered.length - 1));
+            const playerRecords = (Array.isArray(level.records) ? level.records : []).filter(record => (record.user || "").trim().toLowerCase() === username);
+            recordsSubmitted += playerRecords.length;
+            const bestPercent = playerRecords.reduce((best, record) => Math.max(best, Math.max(0, Math.min(100, Number(record.percent) || 0))), 0);
+            if (bestPercent > 0) { points += Math.round(basePoints * bestPercent / 100); progress.set(Number(level.id), bestPercent); }
+            if (bestPercent >= 100) {
+              completions += 1;
+              if (!highestCompleted) highestCompleted = { name: level.name, position: Number(level.position) + 1, listType };
+            }
+            if (username && (level.verifier || "").trim().toLowerCase() === username) { points += basePoints; verifications += 1; }
+          });
+          for (const pack of packs.filter(item => item.list_type === listType)) {
+            const ids = (pack.level_ids || []).map(Number);
+            if (ids.length && ids.every(id => (progress.get(id) || 0) >= 100)) points += Number(pack.bonus_points || 0);
+          }
+          return { points, completions, recordsSubmitted, verifications, highestCompleted };
+        };
+        const mainStats = summarizeList(mainLevels, "main");
+        const challengeStats = summarizeList(challengeLevels, "challenge");
+        const completedPacks = packs.filter(pack => {
+          const source = pack.list_type === "main" ? mainLevels : challengeLevels;
+          const byId = new Map(source.map(level => [Number(level.id), level]));
+          const ids = (pack.level_ids || []).map(Number);
+          return ids.length > 0 && ids.every(id => {
+            const level = byId.get(id);
+            return level && (Array.isArray(level.records) ? level.records : []).some(record =>
+              (record.user || "").trim().toLowerCase() === username && Number(record.percent) >= 100
+            );
+          });
+        }).length;
+        const highestCompleted = [mainStats.highestCompleted, challengeStats.highestCompleted].filter(Boolean).sort((a, b) => a.position - b.position)[0] || null;
+        this.stats = {
+          points: mainStats.points + challengeStats.points,
+          mainCompletions: mainStats.completions,
+          challengeCompletions: challengeStats.completions,
+          verifications: mainStats.verifications + challengeStats.verifications,
+          mapPacks: completedPacks,
+          recordsSubmitted: mainStats.recordsSubmitted + challengeStats.recordsSubmitted,
+          highestCompleted,
+        };
         const collect = (levels, listType) => (levels || []).flatMap(level => {
           const records = (Array.isArray(level.records) ? level.records : [])
             .filter(record => (record.user || "").trim().toLowerCase() === username)
@@ -197,8 +248,8 @@ export default {
           return [...records, ...verified];
         });
         this.activity = [
-          ...collect(mainResult.data, "Main List"),
-          ...collect(challengeResult.data, "Challenge List"),
+          ...collect(mainLevels, "Main List"),
+          ...collect(challengeLevels, "Challenge List"),
         ].sort((a, b) => {
           if (a.createdAt && b.createdAt) return new Date(b.createdAt) - new Date(a.createdAt);
           if (a.createdAt) return -1;
@@ -418,6 +469,20 @@ export default {
           </div>
         </section>
 
+
+        <section v-if="stats" class="profile-stats-panel">
+          <div class="profile-section-heading"><div><h2>Player Statistics</h2><p>A look at this player's progress across The Bottom List.</p></div></div>
+          <div class="profile-stats-grid">
+            <article class="profile-stat-card"><span>Total points</span><strong>{{ stats.points.toLocaleString() }}</strong></article>
+            <article class="profile-stat-card"><span>Main List completions</span><strong>{{ stats.mainCompletions }}</strong></article>
+            <article class="profile-stat-card"><span>Challenge completions</span><strong>{{ stats.challengeCompletions }}</strong></article>
+            <article class="profile-stat-card"><span>Levels verified</span><strong>{{ stats.verifications }}</strong></article>
+            <article class="profile-stat-card"><span>Map Packs completed</span><strong>{{ stats.mapPacks }}</strong></article>
+            <article class="profile-stat-card"><span>Achievements earned</span><strong>{{ achievements.length }}</strong></article>
+            <article class="profile-stat-card"><span>Records submitted</span><strong>{{ stats.recordsSubmitted }}</strong></article>
+            <article class="profile-stat-card profile-stat-wide"><span>Highest-ranked level completed</span><strong v-if="stats.highestCompleted">{{ stats.highestCompleted.name }} <small>#{{ stats.highestCompleted.position }} · {{ stats.highestCompleted.listType }}</small></strong><strong v-else>None yet</strong></article>
+          </div>
+        </section>
 
         <section v-if="achievements.length" class="profile-achievements-panel">
           <div class="profile-section-heading"><div><h2>Achievements</h2><p>{{ achievements.length }} badges earned</p></div><router-link to="/achievements">View all</router-link></div>
