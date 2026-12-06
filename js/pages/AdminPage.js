@@ -9,6 +9,10 @@ export default {
     levels: [],
     challengeLevels: [],
     mapPacks: [],
+    titles: [],
+    titleForm: { name: "" },
+    titleAwardForm: { userId: "", titleId: "" },
+    titleSaving: false,
     mapPackForm: { name: "", listType: "main", bonusPoints: 100, levelIds: [] },
     editingMapPackId: null,
     challengeSubmissions: [],
@@ -29,6 +33,7 @@ export default {
     pendingChallengeSubmissions() { return this.challengeSubmissions.filter(item => item.status === "pending"); },
     allSubmissions() { return [...this.submissions, ...this.challengeSubmissions].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); },
     pendingAllSubmissions() { return this.allSubmissions.filter(item => item.status === "pending"); },
+    accountTitleAwards() { return this.accounts.flatMap(account => (account.awardedTitles || []).map(title => ({ account, title }))); },
   },
   async mounted() {
     await this.checkAccess();
@@ -47,7 +52,7 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult] = await Promise.all([
+        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult] = await Promise.all([
           supabase.from("levels").select("*").order("position", { ascending: true }),
           supabase.from("challenge_levels").select("*").order("position", { ascending: true }),
           supabase.from("map_packs").select("*").order("created_at", { ascending: false }),
@@ -55,13 +60,21 @@ export default {
           supabase.from("profiles").select("id, username, created_at").order("created_at", { ascending: false }),
           supabase.from("admin_roles").select("user_id"),
           supabase.from("record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
+          supabase.from("titles").select("*").order("name", { ascending: true }),
+          supabase.from("user_titles").select("user_id, title_id, titles(id, name)"),
         ]);
-        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult]) if (result.error) throw result.error;
+        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult]) if (result.error) throw result.error;
         this.levels = levelsResult.data || [];
         this.challengeLevels = challengeLevelsResult.data || [];
         this.mapPacks = mapPacksResult.data || [];
+        this.titles = titlesResult.data || [];
         const admins = new Set((rolesResult.data || []).map(role => role.user_id));
-        this.accounts = (accountsResult.data || []).map(account => ({ ...account, isAdmin: admins.has(account.id) }));
+        const awardsByUser = new Map();
+        for (const award of userTitlesResult.data || []) {
+          if (!awardsByUser.has(award.user_id)) awardsByUser.set(award.user_id, []);
+          if (award.titles) awardsByUser.get(award.user_id).push(award.titles);
+        }
+        this.accounts = (accountsResult.data || []).map(account => ({ ...account, isAdmin: admins.has(account.id), awardedTitles: awardsByUser.get(account.id) || [] }));
         const usernames = new Map(this.accounts.map(account => [account.id, account.username || "Player"]));
         this.submissions = (submissionsResult.data || []).map(item => ({ ...item, listType: "Main List", username: usernames.get(item.user_id) || "Player" }));
         this.challengeSubmissions = (challengeSubmissionsResult.data || []).map(item => ({ ...item, listType: "Challenge List", username: usernames.get(item.user_id) || "Player" }));
@@ -212,6 +225,47 @@ export default {
       else { this.notice = "Map pack deleted."; if (this.editingMapPackId === pack.id) this.resetMapPackForm(); await this.loadAll(); }
     },
 
+    async createTitle() {
+      this.error = ""; this.notice = "";
+      const name = this.titleForm.name.trim();
+      if (!name || name.length > 40) { this.error = "Titles must be between 1 and 40 characters."; return; }
+      this.titleSaving = true;
+      try {
+        const { error } = await supabase.from("titles").insert({ name });
+        if (error) throw error;
+        this.titleForm.name = "";
+        this.notice = "Title created.";
+        await this.loadAll();
+      } catch (error) { this.error = error.message || "Could not create this title."; }
+      finally { this.titleSaving = false; }
+    },
+    async awardTitle() {
+      this.error = ""; this.notice = "";
+      if (!this.titleAwardForm.userId || !this.titleAwardForm.titleId) { this.error = "Choose both an account and a title."; return; }
+      this.titleSaving = true;
+      try {
+        const { error } = await supabase.from("user_titles").insert({ user_id: this.titleAwardForm.userId, title_id: Number(this.titleAwardForm.titleId) });
+        if (error && error.code !== "23505") throw error;
+        this.notice = error ? "That player already has this title." : "Title awarded.";
+        await this.loadAll();
+      } catch (error) { this.error = error.message || "Could not award this title."; }
+      finally { this.titleSaving = false; }
+    },
+    async revokeTitle(userId, titleId) {
+      this.error = ""; this.notice = "";
+      const { error } = await supabase.from("user_titles").delete().eq("user_id", userId).eq("title_id", titleId);
+      if (error) { this.error = error.message; return; }
+      this.notice = "Title removed from player.";
+      await this.loadAll();
+    },
+    async deleteTitle(title) {
+      if (!window.confirm("Delete title " + title.name + " and remove it from all players?")) return;
+      this.error = ""; this.notice = "";
+      const { error } = await supabase.from("titles").delete().eq("id", title.id);
+      if (error) { this.error = error.message; return; }
+      this.notice = "Title deleted.";
+      await this.loadAll();
+    },
     async createAccount() {
       this.error = ""; this.notice = "";
       const username = this.accountForm.username.trim().toLowerCase();
@@ -278,6 +332,7 @@ export default {
           <button :class="{ active: activeTab === 'challenge' }" @click="activeTab = 'challenge'">Challenge List <span>{{ challengeLevels.length }}</span></button>
           <button :class="{ active: activeTab === 'map-packs' }" @click="activeTab = 'map-packs'">Map Packs <span>{{ mapPacks.length }}</span></button>
           <button :class="{ active: activeTab === 'accounts' }" @click="activeTab = 'accounts'">Accounts <span>{{ accounts.length }}</span></button>
+          <button :class="{ active: activeTab === 'titles' }" @click="activeTab = 'titles'">Titles <span>{{ titles.length }}</span></button>
           <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingAllSubmissions.length }} pending</span></button>
         </div>
         <div v-if="error" class="admin-message admin-error" role="alert">{{ error }}</div>
@@ -378,6 +433,34 @@ export default {
           <p class="admin-note">Account deletion, suspension, and email changes require additional secure account-management actions and are not exposed here yet.</p>
         </section>
 
+        <section v-else-if="activeTab === 'titles'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>Player titles</h2><p>Create titles and award them to registered players. Players can choose which owned title appears on their profile.</p></div><span>{{ titles.length }} titles</span></div>
+          <form class="admin-level-form" @submit.prevent="createTitle">
+            <label>New title<input v-model="titleForm.name" maxlength="40" placeholder="e.g. List Veteran" required></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="titleSaving">{{ titleSaving ? "Saving…" : "Create title" }}</button></div>
+          </form>
+          <form class="admin-level-form" @submit.prevent="awardTitle">
+            <label>Player<select v-model="titleAwardForm.userId" required><option value="" disabled>Select an account</option><option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.username || "Player" }}</option></select></label>
+            <label>Title<select v-model="titleAwardForm.titleId" required><option value="" disabled>Select a title</option><option v-for="title in titles" :key="title.id" :value="String(title.id)">{{ title.name }}</option></select></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="titleSaving || !titles.length || !accounts.length">Award title</button></div>
+          </form>
+          <div class="admin-list-heading"><h2>Created titles</h2><span>{{ titles.length }} total</span></div>
+          <div class="admin-data-list">
+            <article v-for="title in titles" :key="title.id" class="admin-data-row">
+              <div class="admin-row-main"><div><strong>{{ title.name }}</strong><small>{{ accounts.filter(account => account.awardedTitles.some(item => item.id === title.id)).length }} players have this title</small></div></div>
+              <div class="admin-row-actions"><button class="admin-danger" @click="deleteTitle(title)">Delete title</button></div>
+            </article>
+            <p v-if="!titles.length" class="admin-empty">No titles created yet.</p>
+          </div>
+          <div class="admin-list-heading"><h2>Awarded titles</h2><span>{{ accountTitleAwards.length }} awards</span></div>
+          <div class="admin-data-list">
+            <article v-for="award in accountTitleAwards" :key="award.account.id + '-' + award.title.id" class="admin-data-row">
+              <div class="admin-row-main"><div><strong>{{ award.account.username }}</strong><small>{{ award.title.name }}</small></div></div>
+              <div class="admin-row-actions"><button class="admin-danger" @click="revokeTitle(award.account.id, award.title.id)">Remove title</button></div>
+            </article>
+            <p v-if="!accountTitleAwards.length" class="admin-empty">No titles have been awarded yet.</p>
+          </div>
+        </section>
         <section v-else class="admin-section">
           <div class="admin-section-heading"><div><h2>Record submissions</h2><p>Review Main List and Challenge List proof in one place.</p></div><span>{{ pendingAllSubmissions.length }} awaiting review</span></div>
           <div class="admin-data-list">
