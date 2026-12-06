@@ -4,6 +4,8 @@ export default {
   props: { store: { type: Object, required: true } },
   data: () => ({ listOpen: false, accountOpen: false, moreOpen: false, mobileOpen: false }),
   methods: {
+    async toggleAccount() { this.accountOpen = !this.accountOpen; if (this.accountOpen && this.store.user) await this.loadUnreadCount(); },
+    async loadUnreadCount() { if (!supabase || !this.store.user) { this.store.unreadNotifications = 0; return; } const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null); if (!error) this.store.unreadNotifications = count || 0; },
     async signOut() {
       if (!supabase) return;
       const { error } = await supabase.auth.signOut();
@@ -33,7 +35,7 @@ export default {
         </nav>
         <div class="nav-account">
           <div class="account-wrap">
-            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu"><img v-if="store.user && store.avatarUrl" class="account-avatar-image" :src="store.avatarUrl" alt="Your profile picture"><span v-else class="avatar-head"></span></button>
+            <button class="account-button" @click="toggleAccount" :aria-expanded="accountOpen" aria-label="Account menu"><img v-if="store.user && store.avatarUrl" class="account-avatar-image" :src="store.avatarUrl" alt="Your profile picture"><span v-else class="avatar-head"></span></button>
             <div v-if="accountOpen" class="dropdown-menu account-menu">
               <template v-if="store.user">
                 <div class="account-email">{{ store.displayName || store.user.user_metadata?.username || store.user.email }}</div>
@@ -41,6 +43,7 @@ export default {
                 <router-link to="/clans" @click="accountOpen = false">Clans</router-link>
                 <router-link to="/shop" @click="accountOpen = false">Shop</router-link>
                 <router-link to="/settings" @click="accountOpen = false">Settings</router-link>
+                <router-link to="/notifications" class="account-notifications-link" @click="accountOpen = false">Notifications <span v-if="store.unreadNotifications" class="notification-count">{{ store.unreadNotifications > 99 ? "99+" : store.unreadNotifications }}</span></router-link>
                 <router-link v-if="store.isAdmin" to="/admin" @click="accountOpen = false">Admin Panel</router-link>
                 <a href="#" @click.prevent="signOut">Sign out</a>
               </template>
