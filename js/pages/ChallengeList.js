@@ -78,7 +78,7 @@ export default {
           <div v-if="currentLevel.records?.length" class="records-table">
             <div class="record-row record-header"><span>Progress</span><span>Player</span><span>Refresh rate</span></div>
             <div v-for="(record, i) in [...currentLevel.records].sort((a,b) => b.percent-a.percent)" :key="i" class="record-row">
-              <strong>{{ record.percent }}%</strong><span class="record-player-cell"><router-link :to="'/u/' + encodeURIComponent(record.user)">{{ record.user }}</router-link><a v-if="record.link" :href="record.link" target="_blank" rel="noopener noreferrer">Proof ↗</a></span><span>{{ record.hz ? record.hz + "Hz" : "—" }}</span>
+              <strong>{{ record.percent }}%</strong><span class="record-player-cell"><span v-if="$root.store?.clanTags?.[(record.user || '').toLowerCase()]" class="record-clan-tag">[{{ $root.store.clanTags[(record.user || '').toLowerCase()] }}]</span><router-link :to="'/u/' + encodeURIComponent(record.user)">{{ record.user }}</router-link><a v-if="record.link" :href="record.link" target="_blank" rel="noopener noreferrer">Proof ↗</a></span><span>{{ record.hz ? record.hz + "Hz" : "—" }}</span>
             </div>
           </div>
           <div v-else class="records-empty">No records have been added for this challenge yet.</div>
