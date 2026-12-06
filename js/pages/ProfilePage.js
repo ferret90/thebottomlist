@@ -160,7 +160,7 @@ export default {
           .single();
         if (error) throw error;
         this.profile = data;
-        this.notice = kind === "avatar" ? "Profile picture updated." : "Profile banner updated.";
+        if (kind === "avatar" && this.$root.store) this.$root.store.avatarUrl = data.avatar_url || "";\n        this.notice = kind === "avatar" ? "Profile picture updated." : "Profile banner updated.";
       } catch (error) {
         this.error = error?.message || "Image upload failed.";
       } finally {
@@ -190,7 +190,7 @@ export default {
           .single();
         if (error) throw error;
         this.profile = data;
-        this.notice = kind === "avatar" ? "Profile picture removed." : "Profile banner removed.";
+        if (kind === "avatar" && this.$root.store) this.$root.store.avatarUrl = data.avatar_url || "";\n        this.notice = kind === "avatar" ? "Profile picture removed." : "Profile banner removed.";
       } catch (error) {
         this.error = error?.message || "Could not remove this image.";
       }
