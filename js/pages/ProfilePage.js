@@ -131,9 +131,10 @@ export default {
           this.availableTitles = (owned || []).map(item => item.titles).filter(Boolean).sort((x, y) => x.name.localeCompare(y.name));
         }
         if (data?.active_title_id) {
-          const { data: activeTitle, error: titleError } = await supabase.from("titles").select("name").eq("id", data.active_title_id).maybeSingle();
+          const { data: activeTitle, error: titleError } = await supabase.from("titles").select("name, color").eq("id", data.active_title_id).maybeSingle();
           if (titleError) throw titleError;
           this.profile.active_title_name = activeTitle?.name || "";
+          this.profile.active_title_color = activeTitle?.color || "";
         }
       } catch (error) {
         this.error = error?.message || "Could not load this profile.";
@@ -347,7 +348,7 @@ export default {
             <span v-else>{{ initials }}</span>
           </div>
           <div class="profile-identity">
-            <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : (profile.active_title_name || "Bottom Lister") }}</span>
+            <span class="eyebrow" :style="profile.active_title_name && profile.active_title_color ? { color: profile.active_title_color } : {}">{{ profile.is_community ? "Community profile · Not registered" : (profile.active_title_name || "Bottom Lister") }}</span>
             <h1 class="page-heading"><span v-if="$root.store && $root.store.clanTags && $root.store.clanTags[profile.username.toLowerCase()]" class="profile-clan-tag">[{{ $root.store.clanTags[profile.username.toLowerCase()] }}]</span> {{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
