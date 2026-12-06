@@ -22,6 +22,8 @@ export default {
   computed: {
     pendingSubmissions() { return this.submissions.filter(item => item.status === "pending"); },
     pendingChallengeSubmissions() { return this.challengeSubmissions.filter(item => item.status === "pending"); },
+    allSubmissions() { return [...this.submissions, ...this.challengeSubmissions].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); },
+    pendingAllSubmissions() { return this.allSubmissions.filter(item => item.status === "pending"); },
   },
   async mounted() {
     await this.checkAccess();
@@ -54,8 +56,8 @@ export default {
         const admins = new Set((rolesResult.data || []).map(role => role.user_id));
         this.accounts = (accountsResult.data || []).map(account => ({ ...account, isAdmin: admins.has(account.id) }));
         const usernames = new Map(this.accounts.map(account => [account.id, account.username || "Player"]));
-        this.submissions = (submissionsResult.data || []).map(item => ({ ...item, username: usernames.get(item.user_id) || "Player" }));
-        this.challengeSubmissions = (challengeSubmissionsResult.data || []).map(item => ({ ...item, username: usernames.get(item.user_id) || "Player" }));
+        this.submissions = (submissionsResult.data || []).map(item => ({ ...item, listType: "Main List", username: usernames.get(item.user_id) || "Player" }));
+        this.challengeSubmissions = (challengeSubmissionsResult.data || []).map(item => ({ ...item, listType: "Challenge List", username: usernames.get(item.user_id) || "Player" }));
       } catch (error) {
         this.error = error.message || "Could not load admin data.";
       } finally {
@@ -167,6 +169,7 @@ export default {
     },
     async deleteChallengeLevel(level) { if (!window.confirm('Delete ' + level.name + ' from the Challenge List? This cannot be undone.')) return; this.error = ''; this.notice = ''; const { error } = await supabase.from('challenge_levels').delete().eq('id', level.id); if (error) this.error = error.message; else { this.notice = 'Challenge deleted.'; await this.loadAll(); } },
     async reviewChallengeSubmission(item, decision) { this.error = ''; this.notice = ''; const { error } = await supabase.rpc('review_challenge_record_submission', { submission_id: item.id, decision }); if (error) { this.error = error.message; return; } this.notice = decision === 'approved' ? 'Challenge record approved and added to the Challenge List.' : 'Challenge record rejected.'; await this.loadAll(); },
+    async reviewAnySubmission(item, decision) { if (item.listType === "Challenge List") return this.reviewChallengeSubmission(item, decision); return this.reviewSubmission(item, decision); },
     async toggleAdmin(account) {
       this.error = ""; this.notice = "";
       const { error } = await supabase.rpc("set_admin_role", { target_user_id: account.id, make_admin: !account.isAdmin });
@@ -197,7 +200,7 @@ export default {
           <button :class="{ active: activeTab === 'levels' }" @click="activeTab = 'levels'">Levels <span>{{ levels.length }}</span></button>
           <button :class="{ active: activeTab === 'challenge' }" @click="activeTab = 'challenge'">Challenge List <span>{{ challengeLevels.length }}</span></button>
           <button :class="{ active: activeTab === 'accounts' }" @click="activeTab = 'accounts'">Accounts <span>{{ accounts.length }}</span></button>
-          <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingSubmissions.length }} pending</span></button>
+          <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingAllSubmissions.length }} pending</span></button>
         </div>
         <div v-if="error" class="admin-message admin-error" role="alert">{{ error }}</div>
         <div v-if="notice" class="admin-message admin-success" role="status">{{ notice }}</div>
@@ -249,14 +252,6 @@ export default {
             </article>
             <p v-if="!challengeLevels.length" class="admin-empty">No challenges have been added yet.</p>
           </div>
-          <div class="admin-list-heading"><h2>Challenge record submissions</h2><span>{{ pendingChallengeSubmissions.length }} pending</span></div>
-          <div class="admin-data-list">
-            <article v-for="item in challengeSubmissions" :key="item.id" class="admin-submission-row">
-              <div class="admin-submission-info"><div class="admin-submission-title"><strong>{{ item.username }}</strong><span>{{ item.level_name }} · {{ item.percent }}%</span><span class="admin-status" :class="'admin-status-' + item.status">{{ item.status }}</span></div><small>{{ formatDate(item.created_at) }}<template v-if="item.refresh_rate"> · {{ item.refresh_rate }}Hz</template></small><a :href="item.proof_url" target="_blank" rel="noopener noreferrer">Open proof ↗</a></div>
-              <div v-if="item.status === 'pending'" class="admin-row-actions"><button class="admin-primary" @click="reviewChallengeSubmission(item, 'approved')">Approve</button><button class="admin-danger" @click="reviewChallengeSubmission(item, 'rejected')">Deny</button></div>
-            </article>
-            <p v-if="!challengeSubmissions.length" class="admin-empty">No Challenge List submissions yet.</p>
-          </div>
         </section>
 
         <section v-else-if="activeTab === 'accounts'" class="admin-section">
@@ -272,13 +267,13 @@ export default {
         </section>
 
         <section v-else class="admin-section">
-          <div class="admin-section-heading"><div><h2>Record submissions</h2><p>Review player proof before adding it to the public list.</p></div><span>{{ pendingSubmissions.length }} awaiting review</span></div>
+          <div class="admin-section-heading"><div><h2>Record submissions</h2><p>Review Main List and Challenge List proof in one place.</p></div><span>{{ pendingAllSubmissions.length }} awaiting review</span></div>
           <div class="admin-data-list">
-            <article v-for="item in submissions" :key="item.id" class="admin-submission-row">
-              <div class="admin-submission-info"><div class="admin-submission-title"><strong>{{ item.username }}</strong><span>{{ item.level_name }} · {{ item.percent }}%</span><span class="admin-status" :class="'admin-status-' + item.status">{{ item.status }}</span></div><small>{{ formatDate(item.created_at) }}<template v-if="item.refresh_rate"> · {{ item.refresh_rate }}Hz</template></small><a :href="item.proof_url" target="_blank" rel="noopener noreferrer">Open proof ↗</a></div>
-              <div v-if="item.status === 'pending'" class="admin-row-actions"><button class="admin-primary" @click="reviewSubmission(item, 'approved')">Approve</button><button class="admin-danger" @click="reviewSubmission(item, 'rejected')">Deny</button></div>
+            <article v-for="item in allSubmissions" :key="item.listType + '-' + item.id" class="admin-submission-row">
+              <div class="admin-submission-info"><div class="admin-submission-title"><strong>{{ item.username }}</strong><span>{{ item.level_name }} · {{ item.percent }}%</span><span class="admin-role-tag">{{ item.listType }}</span><span class="admin-status" :class="'admin-status-' + item.status">{{ item.status }}</span></div><small>{{ formatDate(item.created_at) }}<template v-if="item.refresh_rate"> · {{ item.refresh_rate }}Hz</template></small><a :href="item.proof_url" target="_blank" rel="noopener noreferrer">Open proof ↗</a></div>
+              <div v-if="item.status === 'pending'" class="admin-row-actions"><button class="admin-primary" @click="reviewAnySubmission(item, 'approved')">Approve</button><button class="admin-danger" @click="reviewAnySubmission(item, 'rejected')">Deny</button></div>
             </article>
-            <p v-if="!submissions.length" class="admin-empty">No submissions yet.</p>
+            <p v-if="!allSubmissions.length" class="admin-empty">No submissions yet.</p>
           </div>
         </section>
       </template>
