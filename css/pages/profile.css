@@ -121,3 +121,6 @@
   .profile-activity-item-main { flex-basis: calc(100% - 90px); }
   .profile-activity-proof { margin-left: auto; }
 }
+
+.profile-page { background-color: var(--background); background-repeat:no-repeat; background-size:cover; }
+.profile-page > * { position:relative; }
