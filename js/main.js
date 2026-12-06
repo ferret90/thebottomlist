@@ -7,6 +7,7 @@ const store = Vue.reactive({
   user: null,
   isAdmin: false,
   avatarUrl: "",
+  displayName: "",
   authReady: !supabaseConfigured,
   supabaseConfigured,
   authError: "",
@@ -16,16 +17,18 @@ async function refreshAdminStatus() {
   if (!supabase || !store.user) {
     store.isAdmin = false;
     store.avatarUrl = "";
+    store.displayName = "";
     return;
   }
   const userId = store.user.id;
   const [{ data: adminData, error: adminError }, { data: profileData }] = await Promise.all([
     supabase.rpc("is_admin"),
-    supabase.from("profiles").select("avatar_url").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("avatar_url, display_name").eq("id", userId).maybeSingle(),
   ]);
   if (store.user?.id !== userId) return;
   store.isAdmin = !adminError && adminData === true;
   store.avatarUrl = profileData?.avatar_url || "";
+  store.displayName = profileData?.display_name || "";
 }
 
 if (supabase) {
