@@ -233,6 +233,41 @@ export default {
       else { this.notice = "Map pack deleted."; if (this.editingMapPackId === pack.id) this.resetMapPackForm(); await this.loadAll(); }
     },
 
+    async createAchievement() {
+      this.error = ''; this.notice = '';
+      const form = this.achievementForm;
+      const name = form.name.trim(), description = form.description.trim(), icon = form.icon.trim();
+      const requirementValue = Number(form.requirementValue);
+      if (!name || name.length > 60 || description.length > 180 || !icon || icon.length > 12) { this.error = 'Check the achievement name, description, and icon lengths.'; return; }
+      if (!Number.isInteger(requirementValue) || requirementValue < 1 || requirementValue > 1000000) { this.error = 'Requirement must be a whole number between 1 and 1,000,000.'; return; }
+      this.titleSaving = true;
+      try {
+        const { error } = await supabase.from('achievements').insert({ name, description, icon, requirement_type: form.requirementType, requirement_value: requirementValue, is_active: true });
+        if (error) throw error;
+        this.achievementForm = { name: '', description: '', icon: '🏆', requirementType: 'completions', requirementValue: 1 };
+        this.notice = 'Achievement created.'; await this.loadAll();
+      } catch (error) { this.error = error.message || 'Could not create achievement.'; }
+      finally { this.titleSaving = false; }
+    },
+    async awardAchievement() {
+      this.error = ''; this.notice = '';
+      if (!this.achievementAwardForm.userId || !this.achievementAwardForm.achievementId) { this.error = 'Choose both a player and an achievement.'; return; }
+      const { error } = await supabase.from('user_achievements').insert({ user_id: this.achievementAwardForm.userId, achievement_id: Number(this.achievementAwardForm.achievementId), awarded_by: this.$root.store?.user?.id || null });
+      if (error && error.code !== '23505') { this.error = error.message; return; }
+      this.notice = error ? 'That player already has this achievement.' : 'Achievement awarded.'; await this.loadAll();
+    },
+    async revokeAchievement(award) {
+      if (!window.confirm('Remove this achievement from ' + award.username + '?')) return;
+      const { error } = await supabase.from('user_achievements').delete().eq('id', award.id);
+      if (error) { this.error = error.message; return; }
+      this.notice = 'Achievement removed.'; await this.loadAll();
+    },
+    async deleteAchievement(item) {
+      if (!window.confirm('Delete ' + item.name + ' and remove it from every player?')) return;
+      const { error } = await supabase.from('achievements').delete().eq('id', item.id);
+      if (error) { this.error = error.message; return; }
+      this.notice = 'Achievement deleted.'; await this.loadAll();
+    },
     async createTitle() {
       this.error = ""; this.notice = "";
       const name = this.titleForm.name.trim();
