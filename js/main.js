@@ -8,6 +8,7 @@ const store = Vue.reactive({
   isAdmin: false,
   avatarUrl: "",
   displayName: "",
+  clanTags: {},
   authReady: !supabaseConfigured,
   supabaseConfigured,
   authError: "",
