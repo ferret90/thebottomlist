@@ -1,0 +1,48 @@
+.leaderboard-page { max-width: 1080px; padding-top: 46px; padding-bottom: 72px; }
+.leaderboard-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:26px; }
+.leaderboard-heading .eyebrow { display:block; margin-bottom:8px; }
+.leaderboard-heading p { max-width:620px; margin:10px 0 0; color:var(--muted); line-height:1.6; }
+.leaderboard-refresh { padding:10px 15px; border:1px solid #4a4a4a; border-radius:5px; background:var(--surface); color:var(--text); font-weight:600; }
+.leaderboard-refresh:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+.leaderboard-refresh:disabled { opacity:.6; cursor:wait; }
+.leaderboard-panel { overflow:hidden; border:1px solid #353535; border-radius:9px; background:var(--surface); }
+.leaderboard-tabs { display:flex; gap:5px; padding:9px; border-bottom:1px solid #383838; background:#202020; }
+.leaderboard-tabs button { min-height:40px; padding:0 17px; border:1px solid transparent; border-radius:5px; background:transparent; color:var(--muted-strong); font-weight:600; cursor:pointer; }
+.leaderboard-tabs button.active { border-color:#62451f; background:var(--accent-soft); color:var(--accent); }
+.leaderboard-summary { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px 22px 16px; }
+.leaderboard-summary .eyebrow { font-size:.68rem; }
+.leaderboard-summary h2 { margin:5px 0 0; font:500 1.55rem Oswald,sans-serif; }
+.leaderboard-summary>span { color:var(--muted); font-size:.82rem; }
+.leaderboard-table { padding:0 14px; }
+.leaderboard-row { display:grid; grid-template-columns:82px minmax(0,1fr) 120px; align-items:center; gap:12px; min-height:68px; padding:10px 12px; border-bottom:1px solid #383838; }
+.leaderboard-table-head { min-height:35px; color:var(--muted); font-size:.72rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+.leaderboard-table-head span:last-child { text-align:right; }
+.leaderboard-player { color:var(--text); text-decoration:none; transition:background .16s ease; }
+.leaderboard-player:last-child { border-bottom:0; }
+.leaderboard-player:hover { border-radius:5px; background:rgba(255,255,255,.035); }
+.leaderboard-rank { color:var(--muted-strong); font:500 1.2rem Oswald,sans-serif; }
+.leaderboard-rank.top-rank { color:var(--accent); }
+.leaderboard-player-info { display:flex; align-items:center; gap:12px; min-width:0; }
+.leaderboard-avatar { width:38px; height:38px; flex:0 0 38px; border-radius:50%; object-fit:fill; background:#393939; }
+.leaderboard-avatar-fallback { display:grid; place-items:center; color:var(--accent); font:500 1.1rem Oswald,sans-serif; }
+.leaderboard-player-info>span:last-child { display:grid; gap:3px; min-width:0; }
+.leaderboard-player-info strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+.leaderboard-player-info small { color:var(--muted); font-size:.75rem; }
+.leaderboard-points { text-align:right; color:var(--accent); font:600 1.2rem Oswald,sans-serif; white-space:nowrap; }
+.leaderboard-points small { color:var(--muted); font:600 .65rem Inter,sans-serif; }
+.leaderboard-state { padding:48px 20px; color:var(--muted); text-align:center; }
+.leaderboard-state strong { display:block; color:var(--text); font:500 1.2rem Oswald,sans-serif; }
+.leaderboard-state p { margin:7px 0 0; font-size:.88rem; }
+.leaderboard-error { color:#ffaaaa; }
+.leaderboard-footnote { margin:0; padding:14px 22px; border-top:1px solid #383838; color:var(--muted); font-size:.76rem; line-height:1.5; }
+@media(max-width:600px) {
+ .leaderboard-page { padding-top:28px; }
+ .leaderboard-heading { align-items:flex-start; flex-direction:column; }
+ .leaderboard-refresh { align-self:flex-start; }
+ .leaderboard-row { grid-template-columns:48px minmax(0,1fr) 82px; gap:8px; padding:9px 5px; }
+ .leaderboard-table { padding:0 10px; }
+ .leaderboard-summary { padding:18px 15px 13px; }
+ .leaderboard-avatar { width:33px; height:33px; flex-basis:33px; }
+ .leaderboard-points { font-size:1rem; }
+ .leaderboard-footnote { padding:12px 15px; }
+}
