@@ -69,11 +69,11 @@ begin
   if player_name is null then return 0; end if;
 
   select count(*) into completion_count from (
-    select level.id from public.levels level
+    select distinct level.id from public.levels level
     cross join lateral jsonb_array_elements(case when jsonb_typeof(level.records) = 'array' then level.records else '[]'::jsonb end) r
     where lower(coalesce(r->>'user','')) = player_name and coalesce((r->>'percent')::numeric,0) >= 100
     union all
-    select level.id from public.challenge_levels level
+    select distinct level.id from public.challenge_levels level
     cross join lateral jsonb_array_elements(case when jsonb_typeof(level.records) = 'array' then level.records else '[]'::jsonb end) r
     where lower(coalesce(r->>'user','')) = player_name and coalesce((r->>'percent')::numeric,0) >= 100
   ) done;
