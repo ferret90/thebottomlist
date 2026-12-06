@@ -6,7 +6,7 @@ export default {
     players: [], profiles: [], mainLevels: [], challengeLevels: [], packs: [],
     achievementCounts: {}, comparison: null,
   }),
-  async mounted() { await this.loadData(); },
+  async mounted() { this.firstInput = String(this.$route.query.player || ""); await this.loadData(); },
   methods: {
     async loadData() {
       if (!supabase) { this.error = "Player comparison is unavailable because the account system is not connected."; this.loading = false; return; }
