@@ -102,7 +102,7 @@ export default {
     <main class="site-main leaderboard-page">
       <header class="leaderboard-heading">
         <div><span class="eyebrow">The Bottom List</span><h1 class="page-heading">Leaderboard</h1>
-          <p>Earn points from approved records and level verifications. Your best percentage per level counts, and verifiers earn the full level value.</p>
+          <p>Earn points from approved records, level verifications, and completed map pack bonuses. Your best percentage per level counts, and verifiers earn the full level value.</p>
         </div>
         <button class="leaderboard-refresh" @click="loadLeaderboard" :disabled="loading">{{ loading ? "Refreshing…" : "Refresh" }}</button>
       </header>
@@ -132,7 +132,7 @@ export default {
             <strong class="leaderboard-points">{{ player.points.toLocaleString() }} <small>PTS</small></strong>
           </router-link>
         </div>
-        <p class="leaderboard-footnote">Points come from your best approved record percentage on each level, plus full-value points for every level you verify. Main List and Challenge List scores are separate.</p>
+        <p class="leaderboard-footnote">Points include your best approved record percentage on each level, full-value points for every level you verify, and map pack bonuses for 100% completion of every level in a pack. Main List and Challenge List scores are separate.</p>
       </section>
     </main>
   `,
