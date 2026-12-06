@@ -127,7 +127,7 @@ export default {
             <span class="leaderboard-player-info">
               <img v-if="player.avatarUrl" :src="player.avatarUrl" :alt="" class="leaderboard-avatar">
               <span v-else class="leaderboard-avatar leaderboard-avatar-fallback">{{ player.displayName.slice(0, 1).toUpperCase() }}</span>
-              <span><strong>{{ player.displayName }}</strong><small>@{{ player.username }}</small></span>
+              <span><strong><span v-if="$root.store && $root.store.clanTags && $root.store.clanTags[player.username]" class="leaderboard-clan-tag">[{{ $root.store.clanTags[player.username] }}]</span> {{ player.displayName }}</strong><small>@{{ player.username }}</small></span>
             </span>
             <strong class="leaderboard-points">{{ player.points.toLocaleString() }} <small>PTS</small></strong>
           </router-link>
