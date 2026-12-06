@@ -30,6 +30,21 @@ async function refreshAdminStatus() {
   store.isAdmin = !adminError && adminData === true;
   store.avatarUrl = profileData?.avatar_url || "";
   store.displayName = profileData?.display_name || "";
+  const membershipResult = await supabase.from("clan_members").select("user_id, clan_id");
+  store.clanTags = {};
+  if (!membershipResult.error && membershipResult.data?.length) {
+    const ids = membershipResult.data.map(row => row.user_id);
+    const [profilesResult, clansResult] = await Promise.all([
+      supabase.from("profiles").select("id, username").in("id", ids),
+      supabase.from("clans").select("id, tag"),
+    ]);
+    const tags = new Map((clansResult.data || []).map(row => [row.id, row.tag]));
+    const memberships = new Map(membershipResult.data.map(row => [row.user_id, row.clan_id]));
+    for (const profile of profilesResult.data || []) {
+      const tag = tags.get(memberships.get(profile.id));
+      if (profile.username && tag) store.clanTags[profile.username.toLowerCase()] = tag;
+    }
+  }
 }
 
 if (supabase) {
