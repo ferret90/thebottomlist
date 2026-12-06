@@ -12,6 +12,7 @@ export default {
     titles: [],
     achievements: [],
     achievementAwards: [],
+    activityEvents: [],
     achievementForm: { name: "", description: "", icon: "🏆", requirementType: "completions", requirementValue: 1 },
     achievementAwardForm: { userId: "", achievementId: "" },
     titleForm: { name: "" },
@@ -56,7 +57,7 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult, achievementsResult, achievementAwardsResult] = await Promise.all([
+        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult, achievementsResult, achievementAwardsResult, activityResult] = await Promise.all([
           supabase.from("levels").select("*").order("position", { ascending: true }),
           supabase.from("challenge_levels").select("*").order("position", { ascending: true }),
           supabase.from("map_packs").select("*").order("created_at", { ascending: false }),
@@ -68,13 +69,15 @@ export default {
           supabase.from("user_titles").select("user_id, title_id, titles(id, name)"),
           supabase.from("achievements").select("*").order("name", { ascending: true }),
           supabase.from("user_achievements").select("id, user_id, achievement_id, created_at, achievements(id, name, icon)").order("created_at", { ascending: false }),
+          supabase.from("activity_events").select("*").order("created_at", { ascending: false }).limit(100),
         ]);
-        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult, achievementsResult, achievementAwardsResult]) if (result.error) throw result.error;
+        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult, achievementsResult, achievementAwardsResult, activityResult]) if (result.error) throw result.error;
         this.levels = levelsResult.data || [];
         this.challengeLevels = challengeLevelsResult.data || [];
         this.mapPacks = mapPacksResult.data || [];
         this.titles = titlesResult.data || [];
         this.achievements = achievementsResult.data || [];
+        this.activityEvents = activityResult.data || [];
         this.achievementAwards = (achievementAwardsResult.data || []).map(award => ({ ...award, username: (accountsResult.data || []).find(account => account.id === award.user_id)?.username || "Player" }));
         const admins = new Set((rolesResult.data || []).map(role => role.user_id));
         const awardsByUser = new Map();
@@ -367,6 +370,9 @@ export default {
       await this.loadAll();
     },
     formatDate(value) { return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); },
+    formatDateTime(value) { return new Date(value).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); },
+    activityIcon(type) { return ({ completion: "🏁", verification: "🎥", achievement: "🏆", map_pack: "📦" })[type] || "•"; },
+    activityTitle(item) { return ({ completion: "Level completed", verification: "Level verified", achievement: "Achievement unlocked", map_pack: "Map Pack completed" })[item.event_type] || "Activity"; },
   },
   template: `
     <main class="site-main admin-page">
@@ -386,6 +392,7 @@ export default {
           <button :class="{ active: activeTab === 'titles' }" @click="activeTab = 'titles'">Titles <span>{{ titles.length }}</span></button>
           <button :class="{ active: activeTab === 'achievements' }" @click="activeTab = 'achievements'">Achievements <span>{{ achievements.length }}</span></button>
           <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingAllSubmissions.length }} pending</span></button>
+          <button :class="{ active: activeTab === 'activity' }" @click="activeTab = 'activity'">Activity <span>{{ activityEvents.length }}</span></button>
         </div>
         <div v-if="error" class="admin-message admin-error" role="alert">{{ error }}</div>
         <div v-if="notice" class="admin-message admin-success" role="status">{{ notice }}</div>
@@ -535,6 +542,16 @@ export default {
           <div class="admin-data-list"><article v-for="item in achievements" :key="item.id" class="admin-data-row"><div class="admin-row-main"><span class="admin-achievement-icon">{{ item.icon }}</span><div><strong>{{ item.name }}</strong><small>{{ item.description }} · {{ item.requirement_type }}: {{ item.requirement_value }}</small></div></div><div class="admin-row-actions"><button class="admin-danger" @click="deleteAchievement(item)">Delete</button></div></article><p v-if="!achievements.length" class="admin-empty">No achievements created yet.</p></div>
           <div class="admin-list-heading"><h2>Player awards</h2><span>{{ achievementAwards.length }} awards</span></div>
           <div class="admin-data-list"><article v-for="award in achievementAwards" :key="award.id" class="admin-data-row"><div class="admin-row-main"><span class="admin-achievement-icon">{{ award.achievements?.icon || "🏆" }}</span><div><strong>{{ award.username }}</strong><small>{{ award.achievements?.name || "Achievement" }}</small></div></div><div class="admin-row-actions"><button class="admin-danger" @click="revokeAchievement(award)">Remove award</button></div></article><p v-if="!achievementAwards.length" class="admin-empty">No achievements have been awarded yet.</p></div>
+        </section>
+        <section v-else-if="activeTab === 'activity'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>Recent activity</h2><p>Recent completions, verifications, achievement unlocks, and Map Pack completions.</p></div><span>Latest {{ activityEvents.length }} events</span></div>
+          <div class="admin-activity-list">
+            <article v-for="item in activityEvents" :key="item.id" class="admin-activity-row">
+              <span class="admin-activity-icon">{{ activityIcon(item.event_type) }}</span>
+              <div class="admin-activity-content"><strong>{{ activityTitle(item) }}</strong><p><b>{{ item.actor_username || "Player" }}</b> {{ item.details }}</p><small>{{ formatDateTime(item.created_at) }}</small></div>
+            </article>
+            <p v-if="!activityEvents.length" class="admin-empty">No activity yet. New events will appear here as players make progress.</p>
+          </div>
         </section>
         <section v-else class="admin-section">
           <div class="admin-section-heading"><div><h2>Record submissions</h2><p>Review Main List and Challenge List proof in one place.</p></div><span>{{ pendingAllSubmissions.length }} awaiting review</span></div>
