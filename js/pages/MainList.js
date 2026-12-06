@@ -66,7 +66,7 @@ export default {
             <h2>{{ currentLevel.name }}</h2>
             <div class="level-credits">
               <span><small>Creator</small>{{ currentLevel.creators?.join(", ") || currentLevel.author || "Unknown" }}</span>
-              <span><small>Verifier</small>{{ currentLevel.verifier || "Unknown" }}</span>
+              <span><small>Verifier</small><router-link v-if="currentLevel.verifier" :to="'/u/' + encodeURIComponent(currentLevel.verifier)">{{ currentLevel.verifier }}</router-link><template v-else>Unknown</template></span>
             </div>
           </div>
           <div v-if="videoUrl" class="video-frame"><iframe :src="videoUrl" title="Level verification video" allowfullscreen loading="lazy"></iframe></div>
