@@ -159,7 +159,7 @@ begin
   select clan_id into my_clan_id from public.clan_members
     where user_id = auth.uid() and role = 'owner';
   if my_clan_id is null then raise exception 'Only the clan owner can create invites'; end if;
-  new_code := upper(encode(extensions.gen_random_bytes(5), 'hex'));
+  new_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
   insert into public.clan_invites (clan_id, code, created_by)
     values (my_clan_id, new_code, auth.uid());
   return new_code;
