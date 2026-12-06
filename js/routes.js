@@ -21,4 +21,5 @@ export default [
   { path: "/shop", component: Placeholder, props: { title: "Shop", description: "The community shop will be added here." } },
   { path: "/signup", component: AuthPage, props: { mode: "signup" } },
   { path: "/login", component: AuthPage, props: { mode: "login" } },
+  { path: "/set-password", component: AuthPage, props: { mode: "set-password" } },
 ];
