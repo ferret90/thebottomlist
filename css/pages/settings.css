@@ -1,0 +1,18 @@
+.settings-page { padding-top: 42px; padding-bottom: 64px; }
+.settings-heading { margin-bottom: 32px; }
+.settings-subtitle { color: var(--muted); margin-top: 10px; }
+.settings-section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
+.settings-section h2 { margin: 0 0 8px; font: 500 1.6rem Oswald, sans-serif; }
+.settings-section > p { margin: 0 0 22px; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.theme-option { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 12px; text-align: left; color: var(--text); background: var(--surface-raised); border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+.theme-option.selected { border-color: var(--accent); }
+.theme-preview { height: 112px; display: block; position: relative; border-radius: 5px; overflow: hidden; padding: 12px; }
+.theme-preview-header { display: block; height: 20px; border-radius: 3px; }
+.theme-preview-panel { display: block; width: 65%; height: 46px; margin-top: 10px; border-radius: 3px; }
+.theme-preview-accent { position: absolute; width: 34px; height: 7px; right: 14px; bottom: 22px; border-radius: 4px; }
+.theme-option-info { display: flex; flex-direction: column; gap: 4px; }
+.theme-option-info strong { font: 500 1.15rem Oswald, sans-serif; }
+.theme-option-info small { color: var(--muted); font-size: .82rem; }
+.theme-selected { color: var(--accent); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 640px) { .settings-section { padding: 16px; } }
