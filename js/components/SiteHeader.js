@@ -40,6 +40,7 @@ export default {
                 <router-link to="/profile" @click="accountOpen = false">Profile</router-link>
                 <router-link to="/clans" @click="accountOpen = false">Clans</router-link>
                 <router-link to="/shop" @click="accountOpen = false">Shop</router-link>
+                <router-link to="/settings" @click="accountOpen = false">Settings</router-link>
                 <router-link v-if="store.isAdmin" to="/admin" @click="accountOpen = false">Admin Panel</router-link>
                 <a href="#" @click.prevent="signOut">Sign out</a>
               </template>
