@@ -161,7 +161,7 @@ export default {
           </button>
         </form>
 
-        <p class="auth-switch">
+        <p v-if="!isSetPassword" class="auth-switch">
           {{ isSignup ? "Already have an account?" : "New to The Bottom List?" }}
           <router-link :to="isSignup ? '/login' : '/signup'">{{ isSignup ? "Log in" : "Sign up" }}</router-link>
         </p>
