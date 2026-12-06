@@ -6,13 +6,14 @@ import ProfilePage from "./pages/ProfilePage.js";
 import SubmitPage from "./pages/SubmitPage.js";
 import AdminPage from "./pages/AdminPage.js";
 import LeaderboardPage from "./pages/LeaderboardPage.js";
+import MapPacksPage from "./pages/MapPacksPage.js";
 
 export default [
   { path: "/", component: MainList },
   { path: "/list", redirect: "/" },
   { path: "/challenge-list", component: ChallengeList },
   { path: "/leaderboard", component: LeaderboardPage },
-  { path: "/map-packs", component: Placeholder, props: { title: "Map Packs", description: "Explore community map packs." } },
+  { path: "/map-packs", component: MapPacksPage },
   { path: "/submit", component: SubmitPage },
   { path: "/admin", component: AdminPage },
   { path: "/profile", component: ProfilePage },
