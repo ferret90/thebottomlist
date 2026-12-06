@@ -165,3 +165,6 @@
     padding-right: 14px;
   }
 }
+
+.profile-edit-form select { width:100%; padding:11px 12px; color:var(--text); background:#191919; border:1px solid #484848; border-radius:4px; font:inherit; }
+.profile-edit-form select:focus { outline:none; border-color:var(--accent); }
