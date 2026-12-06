@@ -132,8 +132,8 @@ export default {
       this.activityLoading = true;
       try {
         const [mainResult, challengeResult] = await Promise.all([
-          supabase.from("levels").select("id, name, position, records"),
-          supabase.from("challenge_levels").select("id, name, position, records"),
+          supabase.from("levels").select("id, name, position, verifier, verification, records"),
+          supabase.from("challenge_levels").select("id, name, position, verifier, verification, records"),
         ]);
         if (mainResult.error) throw mainResult.error;
         if (challengeResult.error) throw challengeResult.error;
