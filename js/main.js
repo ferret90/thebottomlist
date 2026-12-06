@@ -87,7 +87,7 @@ const app = Vue.createApp({
   data: () => ({ store }),
   template: `
     <SiteHeader :store="store" />
-    <router-view />
+    <router-view v-slot="{ Component }"><component :is="Component" :store="store" /></router-view>
     <footer class="site-footer">The Bottom List · Community project</footer>
   `,
 });
