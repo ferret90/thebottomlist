@@ -181,7 +181,7 @@ export default {
         this.error = "Usernames must be 3–20 characters and use only letters, numbers, or underscores.";
         return;
       }
-      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         this.error = "Enter a valid email address.";
         return;
       }
