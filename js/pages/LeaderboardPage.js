@@ -33,6 +33,12 @@ export default {
           const points = Math.round(basePoints * percent / 100);
           scores.set(username, (scores.get(username) || 0) + points);
         }
+
+        // A level's verifier earns its full point value on this list.
+        const verifier = (level.verifier || "").trim().toLowerCase();
+        if (verifier) {
+          scores.set(verifier, (scores.get(verifier) || 0) + basePoints);
+        }
       });
 
       const profileByUsername = new Map((profiles || [])
@@ -60,7 +66,7 @@ export default {
       try {
         const [profilesResult, mainResult, challengeResult] = await Promise.all([
           supabase.from("profiles").select("username, display_name, avatar_url"),
-          supabase.from("levels").select("position, records").order("position", { ascending: true }),
+          supabase.from("levels").select("position, records, verifier").order("position", { ascending: true }),
           supabase.from("challenge_levels").select("position, records").order("position", { ascending: true }),
         ]);
         for (const result of [profilesResult, mainResult, challengeResult]) {
@@ -80,7 +86,7 @@ export default {
     <main class="site-main leaderboard-page">
       <header class="leaderboard-heading">
         <div><span class="eyebrow">The Bottom List</span><h1 class="page-heading">Leaderboard</h1>
-          <p>Earn points by submitting approved records. Your best percentage on each level counts.</p>
+          <p>Earn points from approved records and level verifications. Your best percentage per level counts, and verifiers earn the full level value.</p>
         </div>
         <button class="leaderboard-refresh" @click="loadLeaderboard" :disabled="loading">{{ loading ? "Refreshing…" : "Refresh" }}</button>
       </header>
@@ -110,7 +116,7 @@ export default {
             <strong class="leaderboard-points">{{ player.points.toLocaleString() }} <small>PTS</small></strong>
           </router-link>
         </div>
-        <p class="leaderboard-footnote">Points are calculated from the highest approved percentage per level. Each list has its own rankings and scoring scale.</p>
+        <p class="leaderboard-footnote">Points come from your best approved record percentage on each level, plus full-value points for every level you verify. Main List and Challenge List scores are separate.</p>
       </section>
     </main>
   `,
