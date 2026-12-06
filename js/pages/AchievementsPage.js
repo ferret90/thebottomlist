@@ -37,7 +37,7 @@ export default {
       return value ? new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
     },
   },
-  template: \`
+  template: `
     <main class="site-main achievements-page">
       <header class="achievements-heading">
         <span class="eyebrow">The Bottom List</span>
@@ -63,5 +63,5 @@ export default {
         </article>
       </section>
     </main>
-  \`,
+  `,
 };
