@@ -306,7 +306,7 @@ export default {
     },
   },
   template: `
-    <main class="site-main profile-page" :style="profile?.background_url ? { backgroundImage: 'linear-gradient(rgba(15,15,15,.78), rgba(15,15,15,.88)), url(' + JSON.stringify(profile.background_url) + ')', backgroundSize: 'cover', backgroundPosition: 'center top', backgroundAttachment: 'fixed' } : {}">
+    <main class="site-main profile-page" :class="{ 'has-profile-background': !!profile?.background_url }" :style="profile?.background_url ? { backgroundImage: 'linear-gradient(rgba(15,15,15,.22), rgba(15,15,15,.38)), url(' + JSON.stringify(profile.background_url) + ')', backgroundSize: 'cover', backgroundPosition: 'center top', backgroundAttachment: 'fixed' } : {}">
       <div v-if="loading" class="profile-state">Loading profile…</div>
       <section v-else-if="error && !profile" class="profile-state profile-error" role="alert">{{ error }}</section>
       <section v-else-if="!routeUsername && !$root.store?.user" class="profile-empty">
