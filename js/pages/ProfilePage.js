@@ -15,6 +15,8 @@ export default {
     bio: "",
     displayName: "",
     socialUrl: "",
+    availableTitles: [],
+    selectedTitleId: "",
     activity: [],
     activityLoading: false,
   }),
@@ -66,7 +68,7 @@ export default {
       }
 
       try {
-        let query = supabase.from("profiles").select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url");
+        let query = supabase.from("profiles").select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url, active_title_id");
         if (this.routeUsername) {
           query = query.eq("username", this.routeUsername);
         } else {
@@ -121,6 +123,18 @@ export default {
         else this.activity = [];
         this.displayName = data?.display_name || "";
         this.socialUrl = data?.social_url || "";
+        this.selectedTitleId = data?.active_title_id ? String(data.active_title_id) : "";
+        this.availableTitles = [];
+        if (data?.id && this.isOwnProfile) {
+          const { data: owned, error: ownedError } = await supabase.from("user_titles").select("title_id, titles(id, name)").eq("user_id", data.id);
+          if (ownedError) throw ownedError;
+          this.availableTitles = (owned || []).map(item => item.titles).filter(Boolean).sort((x, y) => x.name.localeCompare(y.name));
+        }
+        if (data?.active_title_id) {
+          const { data: activeTitle, error: titleError } = await supabase.from("titles").select("name").eq("id", data.active_title_id).maybeSingle();
+          if (titleError) throw titleError;
+          this.profile.active_title_name = activeTitle?.name || "";
+        }
       } catch (error) {
         this.error = error?.message || "Could not load this profile.";
       } finally {
@@ -219,11 +233,15 @@ export default {
           .from("profiles")
           .update({ display_name: displayName, bio, social_url: socialUrl })
           .eq("id", this.profile.id)
-          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url, active_title_id")
           .single();
         if (error) throw error;
         this.profile = data;
         if (this.$root.store) this.$root.store.displayName = data.display_name || "";
+        const { error: titleError } = await supabase.rpc("set_my_profile_title", { selected_title_id: this.selectedTitleId ? Number(this.selectedTitleId) : null });
+        if (titleError) throw titleError;
+        this.profile.active_title_id = this.selectedTitleId ? Number(this.selectedTitleId) : null;
+        this.profile.active_title_name = this.availableTitles.find(item => String(item.id) === this.selectedTitleId)?.name || "";
         this.editOpen = false;
         this.notice = "Profile details saved.";
       } catch (error) {
@@ -263,7 +281,7 @@ export default {
           .from("profiles")
           .update({ [field]: publicData.publicUrl })
           .eq("id", this.profile.id)
-          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url, active_title_id")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -294,7 +312,7 @@ export default {
           .from("profiles")
           .update({ [field]: null })
           .eq("id", this.profile.id)
-          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url, active_title_id")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -329,7 +347,7 @@ export default {
             <span v-else>{{ initials }}</span>
           </div>
           <div class="profile-identity">
-            <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : "The Bottom List player" }}</span>
+            <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : (profile.active_title_name || "The Bottom List player") }}</span>
             <h1 class="page-heading"><span v-if="$root.store && $root.store.clanTags && $root.store.clanTags[profile.username.toLowerCase()]" class="profile-clan-tag">[{{ $root.store.clanTags[profile.username.toLowerCase()] }}]</span> {{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
@@ -347,6 +365,11 @@ export default {
           <div v-if="editOpen" class="profile-edit-form">
             <label for="profile-display-name">Display name <span>{{ displayName.length }}/32</span></label>
             <input id="profile-display-name" v-model="displayName" maxlength="32" type="text" placeholder="Your display name">
+            <label for="profile-title">Profile title <span>Choose a title you have been awarded</span></label>
+            <select id="profile-title" v-model="selectedTitleId">
+              <option value="">The Bottom List player</option>
+              <option v-for="title in availableTitles" :key="title.id" :value="String(title.id)">{{ title.name }}</option>
+            </select>
             <label for="profile-bio">Bio <span>{{ bio.length }}/300</span></label>
             <textarea id="profile-bio" v-model="bio" maxlength="300" rows="3" placeholder="Tell the community a little about yourself…"></textarea>
             <label for="profile-social">Social link <span>Optional</span></label>
