@@ -28,6 +28,7 @@ export default {
             </div>
           </div>
           <router-link class="nav-link" to="/leaderboard" @click="mobileOpen = false">Leaderboard</router-link>
+          <router-link class="nav-link" to="/compare" @click="mobileOpen = false">Compare</router-link>
           <router-link class="nav-link" to="/map-packs" @click="mobileOpen = false">Map packs</router-link>
           <router-link class="nav-link" to="/achievements" @click="mobileOpen = false">Achievements</router-link>
           <router-link class="nav-link" to="/submit" @click="mobileOpen = false">Submit a record</router-link>
