@@ -14,9 +14,10 @@ export default {
   },
   async mounted() { await this.loadLeaderboard(); },
   methods: {
-    calculateScores(levels, profiles) {
+    calculateScores(levels, profiles, packs, listType) {
       const ordered = [...(levels || [])].sort((a, b) => Number(a.position) - Number(b.position));
       const scores = new Map();
+      const recordProgress = new Map();
       ordered.forEach((level, index) => {
         const basePoints = ordered.length <= 1
           ? 500
@@ -26,6 +27,9 @@ export default {
           const username = (record.user || "").trim().toLowerCase();
           const percent = Math.max(0, Math.min(100, Number(record.percent) || 0));
           if (!username || percent <= 0) continue;
+          if (!recordProgress.has(username)) recordProgress.set(username, new Map());
+          const playerProgress = recordProgress.get(username);
+          playerProgress.set(Number(level.id), Math.max(playerProgress.get(Number(level.id)) || 0, percent));
           const previous = bestByPlayer.get(username) || 0;
           if (percent > previous) bestByPlayer.set(username, percent);
         }
@@ -40,6 +44,17 @@ export default {
           scores.set(verifier, (scores.get(verifier) || 0) + basePoints);
         }
       });
+
+      // Award each pack's bonus once when a player has a 100% record on every included level.
+      for (const pack of (packs || []).filter(item => item.list_type === listType)) {
+        const requiredIds = (pack.level_ids || []).map(Number);
+        if (!requiredIds.length) continue;
+        for (const [username, progress] of recordProgress) {
+          if (requiredIds.every(levelId => (progress.get(levelId) || 0) >= 100)) {
+            scores.set(username, (scores.get(username) || 0) + Number(pack.bonus_points || 0));
+          }
+        }
+      }
 
       const profileByUsername = new Map((profiles || [])
         .filter(profile => profile.username)
@@ -64,16 +79,17 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const [profilesResult, mainResult, challengeResult] = await Promise.all([
+        const [profilesResult, mainResult, challengeResult, packsResult] = await Promise.all([
           supabase.from("profiles").select("username, display_name, avatar_url"),
-          supabase.from("levels").select("position, records, verifier").order("position", { ascending: true }),
-          supabase.from("challenge_levels").select("position, records").order("position", { ascending: true }),
+          supabase.from("levels").select("id, position, records, verifier").order("position", { ascending: true }),
+          supabase.from("challenge_levels").select("id, position, records, verifier").order("position", { ascending: true }),
+          supabase.from("map_packs").select("id, list_type, level_ids, bonus_points"),
         ]);
-        for (const result of [profilesResult, mainResult, challengeResult]) {
+        for (const result of [profilesResult, mainResult, challengeResult, packsResult]) {
           if (result.error) throw result.error;
         }
-        this.players.main = this.calculateScores(mainResult.data, profilesResult.data);
-        this.players.challenge = this.calculateScores(challengeResult.data, profilesResult.data);
+        this.players.main = this.calculateScores(mainResult.data, profilesResult.data, packsResult.data, "main");
+        this.players.challenge = this.calculateScores(challengeResult.data, profilesResult.data, packsResult.data, "challenge");
         this.updatedAt = new Date();
       } catch (error) {
         this.error = error?.message || "Could not load the leaderboard.";
