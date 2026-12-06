@@ -54,3 +54,6 @@
 }
 
 .admin-account-help { grid-column:1/-1; margin:0; color:var(--muted); font-size:.76rem; line-height:1.5; }
+
+.admin-level-form select { width:100%; padding:11px 12px; color:var(--text); background:#191919; border:1px solid #414141; border-radius:5px; }
+.admin-level-form select:focus { outline:none; border-color:var(--accent); }
