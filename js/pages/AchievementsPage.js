@@ -2,7 +2,7 @@ import { supabase } from "../supabase.js";
 
 export default {
   data: () => ({
-    loading: true, error: "", achievements: [], earnedIds: [], earnedAt: {}, signedIn: false,
+    loading: true, error: "", achievements: [], earnedIds: [], earnedAt: {}, progress: {}, signedIn: false,
   }),
   computed: {
     earnedCount() { return this.achievements.filter(item => this.earnedIds.includes(item.id)).length; },
@@ -56,6 +56,10 @@ export default {
             <div class="achievement-card-title"><h2>{{ item.name }}</h2><span v-if="earnedIds.includes(item.id)" class="achievement-earned-label">Earned</span></div>
             <p>{{ item.description || "A special achievement on The Bottom List." }}</p>
             <small>{{ requirementText(item) }}</small>
+            <div v-if="signedIn" class="achievement-progress">
+              <div class="achievement-progress-label"><span>{{ progressValue(item) }} / {{ item.requirement_value }}</span><span>{{ progressPercent(item) }}%</span></div>
+              <div class="achievement-progress-track"><span :style="{ width: progressPercent(item) + '%' }"></span></div>
+            </div>
             <small v-if="earnedIds.includes(item.id) && earnedAt[item.id]" class="achievement-earned-date">Unlocked {{ dateText(earnedAt[item.id]) }}</small>
           </div>
           <span v-if="earnedIds.includes(item.id)" class="achievement-check">✓</span>
