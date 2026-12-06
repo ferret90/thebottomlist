@@ -49,3 +49,10 @@
 .empty-detail { min-height:300px; display:grid; place-items:center; color:var(--muted); }
 @media(max-width:850px) { .main-list-layout { grid-template-columns:1fr; } .level-list { max-height:340px; min-height:0; } }
 @media(max-width:560px) { .main-list-page { padding-top:26px; } .level-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .record-row { grid-template-columns:75px minmax(0,1fr) 75px; gap:7px; font-size:.8rem; } .list-page-heading { align-items:start; flex-direction:column; gap:6px; } }
+.record-player-cell { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.record-player-cell a:first-child { color:var(--text); font-weight:600; overflow-wrap:anywhere; }
+.record-player-cell a:first-child:hover { color:var(--accent); }
+.record-player-cell a:last-child:not(:first-child) { color:var(--muted); font-size:.72rem; white-space:nowrap; }
+.record-player-cell a:last-child:not(:first-child):hover { color:var(--accent); }
+.level-credits a { color:var(--text); text-decoration:none; }
+.level-credits a:hover { color:var(--accent); }
