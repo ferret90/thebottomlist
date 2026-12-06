@@ -5,12 +5,13 @@ import AuthPage from "./pages/AuthPage.js";
 import ProfilePage from "./pages/ProfilePage.js";
 import SubmitPage from "./pages/SubmitPage.js";
 import AdminPage from "./pages/AdminPage.js";
+import LeaderboardPage from "./pages/LeaderboardPage.js";
 
 export default [
   { path: "/", component: MainList },
   { path: "/list", redirect: "/" },
   { path: "/challenge-list", component: ChallengeList },
-  { path: "/leaderboard", component: Placeholder, props: { title: "Leaderboard", description: "Player rankings and statistics will live here." } },
+  { path: "/leaderboard", component: LeaderboardPage },
   { path: "/map-packs", component: Placeholder, props: { title: "Map Packs", description: "Explore community map packs." } },
   { path: "/submit", component: SubmitPage },
   { path: "/admin", component: AdminPage },
