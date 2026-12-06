@@ -66,7 +66,7 @@ export default {
       }
 
       try {
-        let query = supabase.from("profiles").select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url");
+        let query = supabase.from("profiles").select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url");
         if (this.routeUsername) {
           query = query.eq("username", this.routeUsername);
         } else {
@@ -219,7 +219,7 @@ export default {
           .from("profiles")
           .update({ display_name: displayName, bio, social_url: socialUrl })
           .eq("id", this.profile.id)
-          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url")
           .single();
         if (error) throw error;
         this.profile = data;
@@ -258,17 +258,17 @@ export default {
         if (uploadError) throw uploadError;
 
         const { data: publicData } = supabase.storage.from("profile-media").getPublicUrl(path);
-        const field = kind === "avatar" ? "avatar_url" : "banner_url";
+        const field = kind === "avatar" ? "avatar_url" : kind === "banner" ? "banner_url" : "background_url";
         const { data, error } = await supabase
           .from("profiles")
           .update({ [field]: publicData.publicUrl })
           .eq("id", this.profile.id)
-          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url")
           .single();
         if (error) throw error;
         this.profile = data;
         if (kind === "avatar" && this.$root.store) this.$root.store.avatarUrl = data.avatar_url || "";
-        this.notice = kind === "avatar" ? "Profile picture updated." : "Profile banner updated.";
+        this.notice = kind === "avatar" ? "Profile picture updated." : kind === "banner" ? "Profile banner updated." : "Profile background updated.";
       } catch (error) {
         this.error = error?.message || "Image upload failed.";
       } finally {
@@ -277,7 +277,7 @@ export default {
     },
     async removeImage(kind) {
       if (!this.profile || !this.isOwnProfile || !supabase) return;
-      const field = kind === "avatar" ? "avatar_url" : "banner_url";
+      const field = kind === "avatar" ? "avatar_url" : kind === "banner" ? "banner_url" : "background_url";
       const currentUrl = this.profile[field];
       if (!currentUrl) return;
       this.error = "";
@@ -294,19 +294,19 @@ export default {
           .from("profiles")
           .update({ [field]: null })
           .eq("id", this.profile.id)
-          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url")
+          .select("id, username, display_name, created_at, bio, social_url, avatar_url, banner_url, background_url")
           .single();
         if (error) throw error;
         this.profile = data;
         if (kind === "avatar" && this.$root.store) this.$root.store.avatarUrl = data.avatar_url || "";
-        this.notice = kind === "avatar" ? "Profile picture removed." : "Profile banner removed.";
+        this.notice = kind === "avatar" ? "Profile picture removed." : kind === "banner" ? "Profile banner removed." : "Profile background removed.";
       } catch (error) {
         this.error = error?.message || "Could not remove this image.";
       }
     },
   },
   template: `
-    <main class="site-main profile-page">
+    <main class="site-main profile-page" :style="profile?.background_url ? { backgroundImage: 'linear-gradient(rgba(15,15,15,.78), rgba(15,15,15,.88)), url(' + JSON.stringify(profile.background_url) + ')', backgroundSize: 'cover', backgroundPosition: 'center top', backgroundAttachment: 'fixed' } : {}">
       <div v-if="loading" class="profile-state">Loading profile…</div>
       <section v-else-if="error && !profile" class="profile-state profile-error" role="alert">{{ error }}</section>
       <section v-else-if="!routeUsername && !$root.store?.user" class="profile-empty">
@@ -369,6 +369,14 @@ export default {
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :disabled="!!uploading" @change="uploadImage($event, 'banner')">
               </label>
               <button v-if="profile.banner_url" class="profile-remove-button" @click="removeImage('banner')">Remove</button>
+            </div>
+            <div class="profile-image-control">
+              <div><strong>Profile background</strong><p>Choose an image for the background of your entire profile · up to 5 MB</p></div>
+              <label class="profile-upload-button" :class="{ disabled: uploading === 'background' }">
+                {{ uploading === "background" ? "Uploading…" : "Upload background" }}
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :disabled="!!uploading" @change="uploadImage($event, 'background')">
+              </label>
+              <button v-if="profile.background_url" class="profile-remove-button" @click="removeImage('background')">Remove</button>
             </div>
           </div>
         </section>
