@@ -10,6 +10,7 @@ import MapPacksPage from "./pages/MapPacksPage.js";
 import ClansPage from "./pages/ClansPage.js";
 import ClanPage from "./pages/ClanPage.js";
 import SettingsPage from "./pages/SettingsPage.js";
+import AchievementsPage from "./pages/AchievementsPage.js";
 
 export default [
   { path: "/", component: MainList },
@@ -17,6 +18,7 @@ export default [
   { path: "/challenge-list", component: ChallengeList },
   { path: "/leaderboard", component: LeaderboardPage },
   { path: "/map-packs", component: MapPacksPage },
+  { path: "/achievements", component: AchievementsPage },
   { path: "/submit", component: SubmitPage },
   { path: "/admin", component: AdminPage },
   { path: "/profile", component: ProfilePage },
