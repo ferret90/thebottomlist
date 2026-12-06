@@ -65,5 +65,14 @@ const router = VueRouter.createRouter({
   routes,
 });
 
+router.beforeEach(async (to) => {
+  const inviteFlow = window.location.hash.includes("type=invite") ||
+    new URLSearchParams(window.location.search).get("invite") === "1";
+  if (inviteFlow && to.path !== "/set-password") {
+    if (supabase) await supabase.auth.getSession();
+    return "/set-password";
+  }
+});
+
 app.use(router);
 app.mount("#app");
