@@ -238,3 +238,8 @@
   .profile-stat-card > strong { font-size: 1.2rem; }
   .profile-stat-wide { grid-column: span 2; }
 }
+
+.profile-card-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-left:auto; }
+.profile-card-action { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:7px 12px; border:1px solid #555; border-radius:4px; color:var(--text); background:rgba(255,255,255,.025); font-size:.82rem; font-weight:600; text-decoration:none; white-space:nowrap; }
+.profile-card-action:hover { border-color:var(--accent); color:var(--accent); }
+@media (max-width:680px) { .profile-card-actions { justify-content:flex-start; margin-left:0; } }
