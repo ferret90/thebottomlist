@@ -17,11 +17,26 @@ export default {
   }),
   computed: {
     isSignup() { return this.mode === "signup"; },
+    isSetPassword() { return this.mode === "set-password"; },
   },
   methods: {
     async submit() {
       this.error = "";
       this.success = "";
+
+      if (this.isSetPassword) {
+        if (this.password.length < 8) { this.error = "Your password must be at least 8 characters."; return; }
+        if (this.password !== this.confirmPassword) { this.error = "Your passwords do not match."; return; }
+        this.loading = true;
+        try {
+          const { error } = await supabase.auth.updateUser({ password: this.password });
+          if (error) throw error;
+          await this.$router.push("/");
+        } catch (error) {
+          this.error = error?.message || "Could not set your password. Open the invitation link again and retry.";
+        } finally { this.loading = false; }
+        return;
+      }
 
       if (!this.password || (this.isSignup ? !this.email.trim() || !this.username.trim() : !this.identifier.trim())) {
         this.error = this.isSignup
@@ -108,8 +123,8 @@ export default {
       <section class="auth-card">
         <div class="auth-heading">
           <span class="eyebrow">The Bottom List account</span>
-          <h1 class="page-heading">{{ isSignup ? "Create your account" : "Welcome back" }}</h1>
-          <p>{{ isSignup ? "Choose a username and create your account." : "Log in with your username or email address." }}</p>
+          <h1 class="page-heading">{{ isSetPassword ? "Set your password" : (isSignup ? "Create your account" : "Welcome back") }}</h1>
+          <p>{{ isSetPassword ? "Choose a password for your new account." : (isSignup ? "Choose a username and create your account." : "Log in with your username or email address.") }}</p>
         </div>
 
         <div v-if="!supabaseConfigured" class="auth-notice">
@@ -125,15 +140,15 @@ export default {
             <label for="auth-email">Email address</label>
             <input id="auth-email" v-model="email" type="email" autocomplete="email" placeholder="you@example.com" required>
           </template>
-          <template v-else>
+          <template v-else-if="!isSetPassword">
             <label for="auth-identifier">Email or username</label>
             <input id="auth-identifier" v-model="identifier" type="text" autocomplete="username" placeholder="Your email or username" required>
           </template>
 
-          <label for="auth-password">Password</label>
-          <input id="auth-password" v-model="password" type="password" :autocomplete="isSignup ? 'new-password' : 'current-password'" placeholder="At least 8 characters" minlength="8" required>
+          <label for="auth-password">{{ isSetPassword ? "New password" : "Password" }}</label>
+          <input id="auth-password" v-model="password" type="password" :autocomplete="isSignup || isSetPassword ? 'new-password' : 'current-password'" placeholder="At least 8 characters" minlength="8" required>
 
-          <template v-if="isSignup">
+          <template v-if="isSignup || isSetPassword">
             <label for="auth-confirm-password">Confirm password</label>
             <input id="auth-confirm-password" v-model="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" minlength="8" required>
           </template>
@@ -142,7 +157,7 @@ export default {
           <p v-if="success" class="auth-message auth-success" role="status">{{ success }}</p>
 
           <button class="auth-submit" type="submit" :disabled="loading">
-            {{ loading ? "Please wait..." : (isSignup ? "Create account" : "Log in") }}
+            {{ loading ? "Please wait..." : (isSetPassword ? "Save password" : (isSignup ? "Create account" : "Log in")) }}
           </button>
         </form>
 
