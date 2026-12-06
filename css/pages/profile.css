@@ -142,3 +142,26 @@
 .profile-page.has-profile-background .profile-activity-panel {
   box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
 }
+
+/* Profile pages use a full-bleed background, while keeping content aligned
+   to the site's normal centered layout. */
+.profile-page {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: max(24px, calc((100% - var(--content-width)) / 2));
+  padding-right: max(24px, calc((100% - var(--content-width)) / 2));
+  box-sizing: border-box;
+}
+.profile-page.has-profile-background {
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+@media (max-width: 640px) {
+  .profile-page {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
