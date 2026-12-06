@@ -7,6 +7,8 @@ import SubmitPage from "./pages/SubmitPage.js";
 import AdminPage from "./pages/AdminPage.js";
 import LeaderboardPage from "./pages/LeaderboardPage.js";
 import MapPacksPage from "./pages/MapPacksPage.js";
+import ClansPage from "./pages/ClansPage.js";
+import ClanPage from "./pages/ClanPage.js";
 
 export default [
   { path: "/", component: MainList },
@@ -18,7 +20,8 @@ export default [
   { path: "/admin", component: AdminPage },
   { path: "/profile", component: ProfilePage },
   { path: "/u/:username", component: ProfilePage },
-  { path: "/clans", component: Placeholder, props: { title: "Clans", description: "Create and explore clans." } },
+  { path: "/clans", component: ClansPage },
+  { path: "/clans/:id", component: ClanPage },
   { path: "/shop", component: Placeholder, props: { title: "Shop", description: "The community shop will be added here." } },
   { path: "/signup", component: AuthPage, props: { mode: "signup" } },
   { path: "/login", component: AuthPage, props: { mode: "login" } },
