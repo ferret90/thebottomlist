@@ -15,6 +15,7 @@ const store = Vue.reactive({
   isAdmin: false,
   avatarUrl: "",
   displayName: "",
+  unreadNotifications: 0,
   clanTags: {},
   authReady: !supabaseConfigured,
   supabaseConfigured,
@@ -46,6 +47,7 @@ async function refreshAdminStatus() {
     store.isAdmin = false;
     store.avatarUrl = "";
     store.displayName = "";
+    store.unreadNotifications = 0;
     return;
   }
   const userId = store.user.id;
@@ -57,6 +59,8 @@ async function refreshAdminStatus() {
   store.isAdmin = !adminError && adminData === true;
   store.avatarUrl = profileData?.avatar_url || "";
   store.displayName = profileData?.display_name || "";
+  const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  if (store.user?.id === userId) store.unreadNotifications = count || 0;
 }
 
 if (supabase) {
