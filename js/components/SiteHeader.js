@@ -33,7 +33,7 @@ export default {
         </nav>
         <div class="nav-account">
           <div class="account-wrap">
-            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu"><span class="avatar-head"></span></button>
+            <button class="account-button" @click="accountOpen = !accountOpen" :aria-expanded="accountOpen" aria-label="Account menu"><img v-if="store.user && store.avatarUrl" class="account-avatar-image" :src="store.avatarUrl" alt="Your profile picture"><span v-else class="avatar-head"></span></button>
             <div v-if="accountOpen" class="dropdown-menu account-menu">
               <template v-if="store.user">
                 <div class="account-email">{{ store.user.user_metadata?.username || store.user.email }}</div>
