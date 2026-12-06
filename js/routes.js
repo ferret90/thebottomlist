@@ -23,6 +23,7 @@ export default [
   { path: "/clans", component: ClansPage },
   { path: "/clans/:id", component: ClanPage },
   { path: "/shop", component: Placeholder, props: { title: "Shop", description: "The community shop will be added here." } },
+  { path: "/settings", component: Placeholder, props: { title: "Settings", description: "Account and site settings will be added here." } },
   { path: "/signup", component: AuthPage, props: { mode: "signup" } },
   { path: "/login", component: AuthPage, props: { mode: "login" } },
   { path: "/set-password", component: AuthPage, props: { mode: "set-password" } },
