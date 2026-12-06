@@ -416,7 +416,11 @@ export default {
             <h1 class="page-heading"><span v-if="$root.store && $root.store.clanTags && $root.store.clanTags[profile.username.toLowerCase()]" class="profile-clan-tag">[{{ $root.store.clanTags[profile.username.toLowerCase()] }}]</span> {{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
-          <span v-if="isOwnProfile" class="profile-owner-tag">Your profile</span>
+          <div class="profile-card-actions">
+            <router-link class="profile-card-action" :to="{ path: '/compare', query: { player: profile.username } }">Compare</router-link>
+            <router-link v-if="isOwnProfile" class="profile-card-action" to="/achievements">Achievements</router-link>
+            <span v-if="isOwnProfile" class="profile-owner-tag">Your profile</span>
+          </div>
         </section>
 
         <div v-if="error" class="profile-inline-message profile-inline-error" role="alert">{{ error }}</div>
