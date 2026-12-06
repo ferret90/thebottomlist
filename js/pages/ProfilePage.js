@@ -347,7 +347,7 @@ export default {
             <span v-else>{{ initials }}</span>
           </div>
           <div class="profile-identity">
-            <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : (profile.active_title_name || "The Bottom List player") }}</span>
+            <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : (profile.active_title_name || "Bottom Lister") }}</span>
             <h1 class="page-heading"><span v-if="$root.store && $root.store.clanTags && $root.store.clanTags[profile.username.toLowerCase()]" class="profile-clan-tag">[{{ $root.store.clanTags[profile.username.toLowerCase()] }}]</span> {{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
