@@ -168,3 +168,14 @@
 
 .profile-edit-form select { width:100%; padding:11px 12px; color:var(--text); background:#191919; border:1px solid #484848; border-radius:4px; font:inherit; }
 .profile-edit-form select:focus { outline:none; border-color:var(--accent); }
+
+
+.profile-achievements-panel { margin-top:22px; padding:22px 24px; border:1px solid #353535; border-radius:7px; background:var(--surface); }
+.profile-achievements-panel .profile-section-heading { margin-bottom:14px; }
+.profile-achievements-panel .profile-section-heading p { margin-bottom:0; }
+.profile-achievements-panel .profile-section-heading a { color:var(--accent); font-size:.82rem; white-space:nowrap; }
+.profile-achievement-list { display:flex; flex-wrap:wrap; gap:10px; }
+.profile-achievement-badge { display:flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid rgba(255,159,64,.35); border-radius:6px; background:rgba(255,159,64,.07); }
+.profile-achievement-badge span { font-size:1.25rem; }
+.profile-achievement-badge strong { font:500 .9rem Oswald,sans-serif; }
+.profile-achievements-panel .profile-section-heading p { color:var(--muted); }
