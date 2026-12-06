@@ -1,0 +1,23 @@
+.achievements-page { max-width: 1120px; padding-top: 42px; padding-bottom: 72px; }
+.achievements-heading { margin-bottom: 28px; }
+.achievements-heading .eyebrow { display:block; margin-bottom:8px; }
+.achievements-heading h1 { margin-bottom:8px; }
+.achievements-heading p { color:var(--muted); margin-top:8px; }
+.achievements-count { display:inline-flex; margin-top:16px; padding:8px 12px; border:1px solid #604b2d; border-radius:5px; color:var(--accent); background:rgba(255,159,64,.08); font-weight:700; }
+.achievements-login-note a { color:var(--accent); }
+.achievement-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.achievement-card { position:relative; display:flex; align-items:center; gap:16px; min-width:0; padding:19px; border:1px solid #383838; border-radius:8px; background:var(--surface); opacity:.72; }
+.achievement-card.earned { opacity:1; border-color:rgba(255,159,64,.58); background:linear-gradient(115deg,rgba(255,159,64,.09),var(--surface) 70%); }
+.achievement-icon,.admin-achievement-icon { display:grid; place-items:center; flex:0 0 54px; width:54px; height:54px; border-radius:12px; background:#292929; font-size:1.9rem; }
+.achievement-card-copy { flex:1; min-width:0; }
+.achievement-card-title { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.achievement-card-title h2 { margin:0; font:500 1.2rem Oswald,sans-serif; }
+.achievement-card-copy p { margin:6px 0 9px; color:var(--muted-strong); font-size:.88rem; line-height:1.45; }
+.achievement-card-copy small { display:block; color:var(--muted); font-size:.72rem; margin-top:4px; }
+.achievement-earned-label { padding:3px 7px; border-radius:4px; color:#b8edc3; background:#1d3022; font-size:.68rem; font-weight:700; text-transform:uppercase; }
+.achievement-earned-date { color:var(--accent)!important; }
+.achievement-check { color:#b8edc3; font-size:1.2rem; font-weight:800; }
+.achievement-lock { color:var(--muted); font-size:.72rem; }
+.achievements-state { padding:30px; border:1px solid #383838; border-radius:7px; background:var(--surface); color:var(--muted); text-align:center; }
+.achievements-error { color:#ffaaaa; }
+@media(max-width:720px) { .achievement-grid { grid-template-columns:1fr; } .achievements-page { padding-top:28px; } }
