@@ -70,6 +70,7 @@ router.beforeEach(async (to) => {
     new URLSearchParams(window.location.search).get("invite") === "1";
   if (inviteFlow && to.path !== "/set-password") {
     if (supabase) await supabase.auth.getSession();
+    window.history.replaceState(null, "", window.location.pathname);
     return "/set-password";
   }
 });
