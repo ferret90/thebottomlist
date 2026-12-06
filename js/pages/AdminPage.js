@@ -10,6 +10,10 @@ export default {
     challengeLevels: [],
     mapPacks: [],
     titles: [],
+    achievements: [],
+    achievementAwards: [],
+    achievementForm: { name: "", description: "", icon: "🏆", requirementType: "completions", requirementValue: 1 },
+    achievementAwardForm: { userId: "", achievementId: "" },
     titleForm: { name: "" },
     titleAwardForm: { userId: "", titleId: "" },
     titleSaving: false,
@@ -52,7 +56,7 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult] = await Promise.all([
+        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult, achievementsResult, achievementAwardsResult] = await Promise.all([
           supabase.from("levels").select("*").order("position", { ascending: true }),
           supabase.from("challenge_levels").select("*").order("position", { ascending: true }),
           supabase.from("map_packs").select("*").order("created_at", { ascending: false }),
@@ -62,12 +66,16 @@ export default {
           supabase.from("record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
           supabase.from("titles").select("*").order("name", { ascending: true }),
           supabase.from("user_titles").select("user_id, title_id, titles(id, name)"),
+          supabase.from("achievements").select("*").order("name", { ascending: true }),
+          supabase.from("user_achievements").select("id, user_id, achievement_id, created_at, achievements(id, name, icon)").order("created_at", { ascending: false }),
         ]);
-        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult]) if (result.error) throw result.error;
+        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult, titlesResult, userTitlesResult, achievementsResult, achievementAwardsResult]) if (result.error) throw result.error;
         this.levels = levelsResult.data || [];
         this.challengeLevels = challengeLevelsResult.data || [];
         this.mapPacks = mapPacksResult.data || [];
         this.titles = titlesResult.data || [];
+        this.achievements = achievementsResult.data || [];
+        this.achievementAwards = (achievementAwardsResult.data || []).map(award => ({ ...award, username: (accountsResult.data || []).find(account => account.id === award.user_id)?.username || "Player" }));
         const admins = new Set((rolesResult.data || []).map(role => role.user_id));
         const awardsByUser = new Map();
         for (const award of userTitlesResult.data || []) {
