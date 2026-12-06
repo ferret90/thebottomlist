@@ -1,4 +1,5 @@
 import MainList from "./pages/MainList.js";
+import ChallengeList from "./pages/ChallengeList.js";
 import Placeholder from "./pages/Placeholder.js";
 import AuthPage from "./pages/AuthPage.js";
 import ProfilePage from "./pages/ProfilePage.js";
@@ -8,7 +9,7 @@ import AdminPage from "./pages/AdminPage.js";
 export default [
   { path: "/", component: MainList },
   { path: "/list", redirect: "/" },
-  { path: "/challenge-list", component: Placeholder, props: { title: "Challenge List", description: "A separate home for challenge levels and rankings." } },
+  { path: "/challenge-list", component: ChallengeList },
   { path: "/leaderboard", component: Placeholder, props: { title: "Leaderboard", description: "Player rankings and statistics will live here." } },
   { path: "/map-packs", component: Placeholder, props: { title: "Map Packs", description: "Explore community map packs." } },
   { path: "/submit", component: SubmitPage },
