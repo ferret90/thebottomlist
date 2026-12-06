@@ -27,6 +27,7 @@ export default {
               <router-link to="/challenge-list" @click="listOpen = false; mobileOpen = false">Challenge List</router-link>
             </div>
           </div>
+          <router-link class="nav-link" to="/clans" @click="mobileOpen = false">Clans</router-link>
           <router-link class="nav-link" to="/leaderboard" @click="mobileOpen = false">Leaderboard</router-link>
           <router-link class="nav-link" to="/map-packs" @click="mobileOpen = false">Map packs</router-link>
           <router-link class="nav-link" to="/submit" @click="mobileOpen = false">Submit a record</router-link>
