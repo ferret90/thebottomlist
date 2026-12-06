@@ -12,6 +12,7 @@ import ClanPage from "./pages/ClanPage.js";
 import SettingsPage from "./pages/SettingsPage.js";
 import AchievementsPage from "./pages/AchievementsPage.js";
 import ComparePage from "./pages/ComparePage.js";
+import NotificationsPage from "./pages/NotificationsPage.js";
 
 export default [
   { path: "/", component: MainList },
@@ -21,6 +22,7 @@ export default [
   { path: "/compare", component: ComparePage },
   { path: "/map-packs", component: MapPacksPage },
   { path: "/achievements", component: AchievementsPage },
+  { path: "/notifications", component: NotificationsPage },
   { path: "/submit", component: SubmitPage },
   { path: "/admin", component: AdminPage },
   { path: "/profile", component: ProfilePage },
