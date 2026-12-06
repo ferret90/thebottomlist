@@ -30,3 +30,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 @media (max-width: 640px) {
   .site-main { width: min(100% - 28px, var(--content-width)); }
 }
+.profile-clan-tag, .leaderboard-clan-tag {
+  color: var(--accent);
+  font-size: .78em;
+  font-weight: 700;
+  white-space: nowrap;
+}
