@@ -72,7 +72,7 @@ export default {
           <div v-if="videoUrl" class="video-frame"><iframe :src="videoUrl" title="Level verification video" allowfullscreen loading="lazy"></iframe></div>
           <div v-else class="video-placeholder">No verification video available.</div>
           <div class="level-stats">
-            <div><small>Points at 100%</small><strong>{{ completionPoints }}</strong></div>
+            <div><small>Points at 100% / verifier</small><strong>{{ completionPoints }}</strong></div>
             <div><small>Level ID</small><strong>{{ currentLevel.id || "N/A" }}</strong></div>
             <div><small>Password</small><strong>{{ currentLevel.password || "Free to Copy" }}</strong></div>
             <div><small>Qualifying percent</small><strong>{{ qualifyingPercent }}%</strong></div>
