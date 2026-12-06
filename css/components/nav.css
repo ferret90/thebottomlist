@@ -32,7 +32,7 @@
 .nav-account { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; }
 .account-wrap { position: relative; }
 .account-button { width: 58px; height: 58px; border: 2px solid #090909; border-radius: 50%; background: #333; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
-.account-avatar-image { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.account-avatar-image { width: 100%; height: 100%; object-fit: fill; display: block; border-radius: 50%; }
 .avatar-head { width: 24px; height: 24px; background: #050505; border-radius: 50%; margin-top: -8px; position: relative; }
 .avatar-head::after { content: ""; position: absolute; width: 42px; height: 25px; background: #050505; border-radius: 50% 50% 35% 35%; top: 22px; left: 50%; transform: translateX(-50%); }
 .more-button {
