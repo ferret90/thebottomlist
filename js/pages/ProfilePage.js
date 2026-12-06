@@ -15,6 +15,8 @@ export default {
     bio: "",
     displayName: "",
     socialUrl: "",
+    activity: [],
+    activityLoading: false,
   }),
   computed: {
     routeUsername() {
@@ -81,6 +83,8 @@ export default {
         if (error) throw error;
         this.profile = data;
         this.bio = data?.bio || "";
+        if (data) await this.loadActivity();
+        else this.activity = [];
         this.displayName = data?.display_name || "";
         this.socialUrl = data?.social_url || "";
       } catch (error) {
@@ -88,6 +92,51 @@ export default {
       } finally {
         this.loading = false;
       }
+    },
+    async loadActivity() {
+      if (!this.profile || !supabase) return;
+      this.activityLoading = true;
+      try {
+        const [mainResult, challengeResult] = await Promise.all([
+          supabase.from("levels").select("id, name, position, records"),
+          supabase.from("challenge_levels").select("id, name, position, records"),
+        ]);
+        if (mainResult.error) throw mainResult.error;
+        if (challengeResult.error) throw challengeResult.error;
+        const username = (this.profile.username || "").toLowerCase();
+        const collect = (levels, listType) => (levels || []).flatMap(level =>
+          (Array.isArray(level.records) ? level.records : [])
+            .filter(record => (record.user || "").toLowerCase() === username)
+            .map((record, index) => ({
+              key: listType + "-" + level.id + "-" + index,
+              levelId: level.id,
+              levelName: level.name,
+              position: Number(level.position || 0) + 1,
+              listType,
+              percent: Number(record.percent || 0),
+              refreshRate: record.hz || null,
+              proofUrl: record.link || "",
+              createdAt: record.created_at || null,
+            }))
+        );
+        this.activity = [
+          ...collect(mainResult.data, "Main List"),
+          ...collect(challengeResult.data, "Challenge List"),
+        ].sort((a, b) => {
+          if (a.createdAt && b.createdAt) return new Date(b.createdAt) - new Date(a.createdAt);
+          if (a.createdAt) return -1;
+          if (b.createdAt) return 1;
+          return a.listType.localeCompare(b.listType) || a.position - b.position;
+        });
+      } catch (error) {
+        this.error = error?.message || "Could not load player activity.";
+      } finally {
+        this.activityLoading = false;
+      }
+    },
+    formatActivityDate(value) {
+      if (!value) return "";
+      return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
     },
     async saveProfile() {
       if (!this.profile || !this.isOwnProfile || !supabase) return;
@@ -284,10 +333,25 @@ export default {
             <a v-if="safeSocialUrl" class="profile-social-link" :href="safeSocialUrl" target="_blank" rel="noopener noreferrer">Visit social link ↗</a>
           </div>
           <div class="profile-activity-panel">
-            <div class="profile-section-heading"><h2>Activity</h2><span>Coming soon</span></div>
-            <div class="profile-activity-empty">
+            <div class="profile-section-heading"><div><h2>Activity</h2><p>{{ activity.length }} approved {{ activity.length === 1 ? "record" : "records" }}</p></div><span v-if="activityLoading">Loading…</span></div>
+            <div v-if="activityLoading && !activity.length" class="profile-activity-empty">Loading player activity…</div>
+            <div v-else-if="activity.length" class="profile-activity-list">
+              <article v-for="item in activity" :key="item.key" class="profile-activity-item">
+                <div class="profile-activity-item-top">
+                  <span class="profile-activity-list-tag">{{ item.listType }}</span>
+                  <span class="profile-activity-rank">#{{ item.position }}</span>
+                </div>
+                <div class="profile-activity-item-main">
+                  <strong>{{ item.levelName }}</strong>
+                  <span>{{ item.percent }}% completion<template v-if="item.refreshRate"> · {{ item.refreshRate }}Hz</template></span>
+                  <small v-if="item.createdAt">{{ formatActivityDate(item.createdAt) }}</small>
+                </div>
+                <a v-if="item.proofUrl" class="profile-activity-proof" :href="item.proofUrl" target="_blank" rel="noopener noreferrer">Watch proof ↗</a>
+              </article>
+            </div>
+            <div v-else class="profile-activity-empty">
               <strong>No activity to show yet</strong>
-              <p>Player records and list activity will appear here as those features are added.</p>
+              <p>Approved Main List and Challenge List records will appear here.</p>
             </div>
           </div>
         </section>
