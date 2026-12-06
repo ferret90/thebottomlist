@@ -65,3 +65,14 @@
 
 .admin-achievement-icon { flex-basis:42px; width:42px; height:42px; border-radius:9px; font-size:1.5rem; }
 .admin-level-form .admin-account-help { grid-column:1/-1; }
+
+
+.admin-activity-list { padding:0 20px; }
+.admin-activity-row { display:flex; align-items:flex-start; gap:14px; padding:16px 0; border-bottom:1px solid #383838; }
+.admin-activity-row:last-child { border-bottom:0; }
+.admin-activity-icon { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; border:1px solid #414141; border-radius:8px; background:#191919; font-size:1.15rem; }
+.admin-activity-content { min-width:0; display:grid; gap:5px; }
+.admin-activity-content strong { font:500 1.05rem Oswald,sans-serif; }
+.admin-activity-content p { color:var(--muted); margin:0; font-size:.85rem; line-height:1.5; overflow-wrap:anywhere; }
+.admin-activity-content p b { color:var(--text); }
+.admin-activity-content small { color:var(--muted); font-size:.72rem; }
