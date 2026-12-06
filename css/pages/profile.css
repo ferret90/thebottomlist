@@ -57,6 +57,15 @@
 .profile-section-heading span { color: var(--muted); font-size: .78rem; }
 .profile-activity-empty { padding: 28px 18px; border: 1px dashed #454545; border-radius: 5px; text-align: center; }
 .profile-activity-empty p { margin: 8px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.profile-activity-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.profile-activity-item { display: flex; align-items: center; gap: 16px; padding: 14px 15px; border: 1px solid #414141; border-radius: 5px; }
+.profile-activity-item-top { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 88px; }
+.profile-activity-list-tag { color: var(--accent); font-size: .72rem; font-weight: 600; text-align: center; }
+.profile-activity-rank { color: var(--muted); font: 500 1.05rem Oswald, sans-serif; }
+.profile-activity-item-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.profile-activity-item-main strong { overflow-wrap: anywhere; }
+.profile-activity-item-main span, .profile-activity-item-main small { color: var(--muted); font-size: .82rem; }
+.profile-activity-proof { color: var(--accent); font-size: .82rem; white-space: nowrap; }
 .profile-customize-panel { margin-top: 22px; }
 .profile-edit-toggle, .profile-remove-button {
   padding: 8px 12px; border: 1px solid #555; border-radius: 4px; color: var(--text); background: transparent; cursor: pointer;
@@ -91,4 +100,7 @@
   .profile-avatar { left: 20px; top: -44px; width: 100px; height: 100px; font-size: 2rem; }
   .profile-owner-tag { margin-left: 0; }
   .profile-content, .profile-image-controls { grid-template-columns: 1fr; }
+  .profile-activity-item { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .profile-activity-item-top { flex-direction: row; justify-content: space-between; width: 100%; }
+  .profile-activity-proof { margin-left: auto; }
 }
