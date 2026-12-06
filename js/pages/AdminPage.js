@@ -12,6 +12,8 @@ export default {
     challengeForm: { id: '', position: 1, name: '', author: '', creators: '', verifier: '', verification: '', percentToQualify: 100, password: 'Free to Copy' },
     editingChallengeId: null,
     accounts: [],
+    accountForm: { username: "", displayName: "", email: "" },
+    accountSaving: false,
     submissions: [],
     error: "",
     notice: "",
@@ -170,6 +172,41 @@ export default {
     async deleteChallengeLevel(level) { if (!window.confirm('Delete ' + level.name + ' from the Challenge List? This cannot be undone.')) return; this.error = ''; this.notice = ''; const { error } = await supabase.from('challenge_levels').delete().eq('id', level.id); if (error) this.error = error.message; else { this.notice = 'Challenge deleted.'; await this.loadAll(); } },
     async reviewChallengeSubmission(item, decision) { this.error = ''; this.notice = ''; const { error } = await supabase.rpc('review_challenge_record_submission', { submission_id: item.id, decision }); if (error) { this.error = error.message; return; } this.notice = decision === 'approved' ? 'Challenge record approved and added to the Challenge List.' : 'Challenge record rejected.'; await this.loadAll(); },
     async reviewAnySubmission(item, decision) { if (item.listType === "Challenge List") return this.reviewChallengeSubmission(item, decision); return this.reviewSubmission(item, decision); },
+    async createAccount() {
+      this.error = ""; this.notice = "";
+      const username = this.accountForm.username.trim().toLowerCase();
+      const displayName = this.accountForm.displayName.trim();
+      const email = this.accountForm.email.trim();
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        this.error = "Usernames must be 3–20 characters and use only letters, numbers, or underscores.";
+        return;
+      }
+      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        this.error = "Enter a valid email address.";
+        return;
+      }
+      this.accountSaving = true;
+      try {
+        const { data, error } = await supabase.functions.invoke("create-account", {
+          body: { username, display_name: displayName, email },
+        });
+        if (error) {
+          let message = data?.error;
+          if (!message && error.context && typeof error.context.clone === "function") {
+            try { message = (await error.context.clone().json())?.error; } catch {}
+          }
+          throw new Error(message || error.message || "Could not create the account.");
+        }
+        if (data?.error) throw new Error(data.error);
+        this.accountForm = { username: "", displayName: "", email: "" };
+        this.notice = "Account created. An invitation email has been sent so the user can set their password.";
+        await this.loadAll();
+      } catch (error) {
+        this.error = error.message || "Could not create the account.";
+      } finally {
+        this.accountSaving = false;
+      }
+    },
     async toggleAdmin(account) {
       this.error = ""; this.notice = "";
       const { error } = await supabase.rpc("set_admin_role", { target_user_id: account.id, make_admin: !account.isAdmin });
@@ -255,7 +292,14 @@ export default {
         </section>
 
         <section v-else-if="activeTab === 'accounts'" class="admin-section">
-          <div class="admin-section-heading"><div><h2>Accounts</h2><p>Grant or remove administrator access.</p></div><span>{{ accounts.length }} registered</span></div>
+          <div class="admin-section-heading"><div><h2>Accounts</h2><p>Create accounts and manage administrator access.</p></div><span>{{ accounts.length }} registered</span></div>
+          <form class="admin-level-form" @submit.prevent="createAccount">
+            <label>Username<input v-model="accountForm.username" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="player_name" autocomplete="off" required></label>
+            <label>Display name <span>Optional; can include spaces and capital letters</span><input v-model="accountForm.displayName" type="text" maxlength="32" placeholder="Player Name"></label>
+            <label>Email address<input v-model="accountForm.email" type="email" placeholder="player@example.com" autocomplete="off" required></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="accountSaving">{{ accountSaving ? "Creating account…" : "Create account & send invite" }}</button></div>
+            <p class="admin-account-help">The user will receive an email invitation to set their own password. New accounts are not automatically admins.</p>
+          </form>
           <div class="admin-data-list">
             <article v-for="account in accounts" :key="account.id" class="admin-data-row">
               <div class="admin-row-main"><div><strong>{{ account.username || "No username" }}</strong><small>Joined {{ formatDate(account.created_at) }} · {{ account.id }}</small></div></div>
