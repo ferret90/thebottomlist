@@ -2,6 +2,13 @@ import routes from "./routes.js";
 import SiteHeader from "./components/SiteHeader.js";
 import { supabase, supabaseConfigured } from "./supabase.js";
 
+try {
+  const savedTheme = localStorage.getItem("bottomlist-theme");
+  if (["default", "midnight", "purple", "light"].includes(savedTheme)) {
+    document.documentElement.dataset.theme = savedTheme;
+  }
+} catch (_) {}
+
 const store = Vue.reactive({
   currency: 0,
   user: null,
