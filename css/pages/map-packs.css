@@ -23,3 +23,10 @@
 .admin-map-pack-level input { width:16px !important; height:16px; accent-color:var(--accent); }
 .admin-level-form select { width:100%; min-width:0; padding:11px 12px; color:var(--text); background:#191919; border:1px solid #414141; border-radius:5px; }
 @media(max-width:700px) { .map-packs-page { padding-top:28px; } }
+
+.map-pack-progress { margin:12px 17px 14px; }
+.map-pack-progress-label { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; color:var(--muted); font-size:.76rem; }
+.map-pack-progress-label strong { color:var(--text); font-size:.85rem; font-variant-numeric:tabular-nums; }
+.map-pack-progress-track { height:7px; overflow:hidden; border-radius:99px; background:#383838; }
+.map-pack-progress-track span { display:block; height:100%; border-radius:inherit; background:var(--accent); transition:width .2s ease; }
+.map-pack-progress .map-pack-count { margin:8px 0 0; }
