@@ -36,30 +36,34 @@ alter table public.clans enable row level security;
 alter table public.clan_members enable row level security;
 alter table public.clan_invites enable row level security;
 
+create or replace function public.can_view_clan(target_clan_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.clans c
+    where c.id = target_clan_id
+      and (c.is_public or exists (
+        select 1 from public.clan_members cm
+        where cm.clan_id = c.id and cm.user_id = (select auth.uid())
+      ))
+  );
+$$;
+revoke all on function public.can_view_clan(uuid) from public;
+grant execute on function public.can_view_clan(uuid) to anon, authenticated;
+
 drop policy if exists "Public clans and own clan are visible" on public.clans;
 create policy "Public clans and own clan are visible"
   on public.clans for select to anon, authenticated
-  using (
-    is_public
-    or exists (
-      select 1 from public.clan_members cm
-      where cm.clan_id = clans.id and cm.user_id = (select auth.uid())
-    )
-  );
+  using (public.can_view_clan(id));
 
 drop policy if exists "Public clan rosters and own clan are visible" on public.clan_members;
 create policy "Public clan rosters and own clan are visible"
   on public.clan_members for select to anon, authenticated
-  using (
-    exists (
-      select 1 from public.clans c
-      where c.id = clan_members.clan_id
-        and (c.is_public or exists (
-          select 1 from public.clan_members mine
-          where mine.clan_id = c.id and mine.user_id = (select auth.uid())
-        ))
-    )
-  );
+  using (public.can_view_clan(clan_id));
 
 grant select on public.clans, public.clan_members to anon, authenticated;
 revoke all on public.clan_invites from anon, authenticated;
