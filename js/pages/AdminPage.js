@@ -384,6 +384,7 @@ export default {
           <button :class="{ active: activeTab === 'map-packs' }" @click="activeTab = 'map-packs'">Map Packs <span>{{ mapPacks.length }}</span></button>
           <button :class="{ active: activeTab === 'accounts' }" @click="activeTab = 'accounts'">Accounts <span>{{ accounts.length }}</span></button>
           <button :class="{ active: activeTab === 'titles' }" @click="activeTab = 'titles'">Titles <span>{{ titles.length }}</span></button>
+          <button :class="{ active: activeTab === 'achievements' }" @click="activeTab = 'achievements'">Achievements <span>{{ achievements.length }}</span></button>
           <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingAllSubmissions.length }} pending</span></button>
         </div>
         <div v-if="error" class="admin-message admin-error" role="alert">{{ error }}</div>
@@ -511,6 +512,29 @@ export default {
             </article>
             <p v-if="!accountTitleAwards.length" class="admin-empty">No titles have been awarded yet.</p>
           </div>
+        </section>
+
+        <section v-else-if="activeTab === 'achievements'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>Achievements</h2><p>Create automatic milestones and manually award badges to players.</p></div><span>{{ achievements.length }} achievements</span></div>
+          <form class="admin-level-form" @submit.prevent="createAchievement">
+            <label>Achievement name<input v-model="achievementForm.name" maxlength="60" placeholder="e.g. First Steps" required></label>
+            <label>Icon / emoji<input v-model="achievementForm.icon" maxlength="12" placeholder="🏆" required></label>
+            <label>Description<input v-model="achievementForm.description" maxlength="180" placeholder="What does this achievement mean?"></label>
+            <label>Unlock requirement<select v-model="achievementForm.requirementType"><option value="completions">Full level completions</option><option value="verifications">Levels verified</option><option value="map_packs">Map Packs completed</option></select></label>
+            <label>Required amount<input v-model="achievementForm.requirementValue" type="number" min="1" max="1000000" required></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="titleSaving">{{ titleSaving ? "Saving…" : "Create achievement" }}</button></div>
+            <p class="admin-account-help">Automatic requirements are checked when a player opens their Achievements page or profile. Admin awards are immediate.</p>
+          </form>
+          <div class="admin-list-heading"><h2>Award achievement manually</h2></div>
+          <form class="admin-level-form" @submit.prevent="awardAchievement">
+            <label>Player<select v-model="achievementAwardForm.userId" required><option value="" disabled>Select an account</option><option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.username || "Player" }}</option></select></label>
+            <label>Achievement<select v-model="achievementAwardForm.achievementId" required><option value="" disabled>Select an achievement</option><option v-for="item in achievements" :key="item.id" :value="String(item.id)">{{ item.icon }} {{ item.name }}</option></select></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="!accounts.length || !achievements.length">Award achievement</button></div>
+          </form>
+          <div class="admin-list-heading"><h2>Achievement catalog</h2><span>{{ achievements.length }} total</span></div>
+          <div class="admin-data-list"><article v-for="item in achievements" :key="item.id" class="admin-data-row"><div class="admin-row-main"><span class="admin-achievement-icon">{{ item.icon }}</span><div><strong>{{ item.name }}</strong><small>{{ item.description }} · {{ item.requirement_type }}: {{ item.requirement_value }}</small></div></div><div class="admin-row-actions"><button class="admin-danger" @click="deleteAchievement(item)">Delete</button></div></article><p v-if="!achievements.length" class="admin-empty">No achievements created yet.</p></div>
+          <div class="admin-list-heading"><h2>Player awards</h2><span>{{ achievementAwards.length }} awards</span></div>
+          <div class="admin-data-list"><article v-for="award in achievementAwards" :key="award.id" class="admin-data-row"><div class="admin-row-main"><span class="admin-achievement-icon">{{ award.achievements?.icon || "🏆" }}</span><div><strong>{{ award.username }}</strong><small>{{ award.achievements?.name || "Achievement" }}</small></div></div><div class="admin-row-actions"><button class="admin-danger" @click="revokeAchievement(award)">Remove award</button></div></article><p v-if="!achievementAwards.length" class="admin-empty">No achievements have been awarded yet.</p></div>
         </section>
         <section v-else class="admin-section">
           <div class="admin-section-heading"><div><h2>Record submissions</h2><p>Review Main List and Challenge List proof in one place.</p></div><span>{{ pendingAllSubmissions.length }} awaiting review</span></div>
