@@ -1,6 +1,7 @@
 import { supabase } from "../supabase.js";
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_BACKGROUND_SIZE = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export default {
@@ -260,8 +261,9 @@ export default {
         this.error = "Choose a JPG, PNG, WebP, or GIF image.";
         return;
       }
-      if (file.size > MAX_IMAGE_SIZE) {
-        this.error = "Images must be 5 MB or smaller.";
+      const maxSize = kind === "background" ? MAX_BACKGROUND_SIZE : MAX_IMAGE_SIZE;
+      if (file.size > maxSize) {
+        this.error = kind === "background" ? "Profile backgrounds must be 10 MB or smaller." : "Images must be 5 MB or smaller.";
         return;
       }
 
@@ -395,7 +397,7 @@ export default {
               <button v-if="profile.banner_url" class="profile-remove-button" @click="removeImage('banner')">Remove</button>
             </div>
             <div class="profile-image-control">
-              <div><strong>Profile background</strong><p>Choose an image for the background of your entire profile · up to 5 MB</p></div>
+              <div><strong>Profile background</strong><p>Choose an image for the background of your entire profile · up to 10 MB</p></div>
               <label class="profile-upload-button" :class="{ disabled: uploading === 'background' }">
                 {{ uploading === "background" ? "Uploading…" : "Upload background" }}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :disabled="!!uploading" @change="uploadImage($event, 'background')">
