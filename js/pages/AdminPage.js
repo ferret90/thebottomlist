@@ -7,6 +7,10 @@ export default {
     loading: false,
     activeTab: "levels",
     levels: [],
+    challengeLevels: [],
+    challengeSubmissions: [],
+    challengeForm: { id: '', position: 1, name: '', author: '', creators: '', verifier: '', verification: '', percentToQualify: 100, password: 'Free to Copy' },
+    editingChallengeId: null,
     accounts: [],
     submissions: [],
     error: "",
@@ -17,6 +21,7 @@ export default {
   }),
   computed: {
     pendingSubmissions() { return this.submissions.filter(item => item.status === "pending"); },
+    pendingChallengeSubmissions() { return this.challengeSubmissions.filter(item => item.status === "pending"); },
   },
   async mounted() {
     await this.checkAccess();
@@ -35,18 +40,22 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const [levelsResult, accountsResult, rolesResult, submissionsResult] = await Promise.all([
+        const [levelsResult, challengeLevelsResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult] = await Promise.all([
           supabase.from("levels").select("*").order("position", { ascending: true }),
+          supabase.from("challenge_levels").select("*").order("position", { ascending: true }),
+          supabase.from("challenge_record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
           supabase.from("profiles").select("id, username, created_at").order("created_at", { ascending: false }),
           supabase.from("admin_roles").select("user_id"),
           supabase.from("record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
         ]);
-        for (const result of [levelsResult, accountsResult, rolesResult, submissionsResult]) if (result.error) throw result.error;
+        for (const result of [levelsResult, challengeLevelsResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult]) if (result.error) throw result.error;
         this.levels = levelsResult.data || [];
+        this.challengeLevels = challengeLevelsResult.data || [];
         const admins = new Set((rolesResult.data || []).map(role => role.user_id));
         this.accounts = (accountsResult.data || []).map(account => ({ ...account, isAdmin: admins.has(account.id) }));
         const usernames = new Map(this.accounts.map(account => [account.id, account.username || "Player"]));
         this.submissions = (submissionsResult.data || []).map(item => ({ ...item, username: usernames.get(item.user_id) || "Player" }));
+        this.challengeSubmissions = (challengeSubmissionsResult.data || []).map(item => ({ ...item, username: usernames.get(item.user_id) || "Player" }));
       } catch (error) {
         this.error = error.message || "Could not load admin data.";
       } finally {
@@ -129,6 +138,35 @@ export default {
       if (error) this.error = error.message;
       else { this.notice = "Level deleted."; await this.loadAll(); }
     },
+    resetChallengeForm() { this.editingChallengeId = null; this.challengeForm = { id: '', position: this.challengeLevels.length + 1, name: '', author: '', creators: '', verifier: '', verification: '', percentToQualify: 100, password: 'Free to Copy' }; },
+    editChallengeLevel(level) { this.editingChallengeId = level.id; this.challengeForm = { id: String(level.id), position: this.challengeLevels.findIndex(item => item.id === level.id) + 1, name: level.name, author: level.author || '', creators: Array.isArray(level.creators) ? level.creators.join(', ') : '', verifier: level.verifier || '', verification: level.verification || '', percentToQualify: Number(level.percent_to_qualify || 100), password: level.password || 'Free to Copy' }; this.activeTab = 'challenge'; window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    async saveChallengeLevel() {
+      this.error = ''; this.notice = '';
+      const id = Number(this.challengeForm.id), percent = Number(this.challengeForm.percentToQualify), requestedPosition = Number(this.challengeForm.position);
+      if (!Number.isSafeInteger(id) || id <= 0) { this.error = 'Enter a valid numeric Geometry Dash challenge ID.'; return; }
+      if (!this.challengeForm.name.trim()) { this.error = 'Challenge name is required.'; return; }
+      if (!Number.isInteger(percent) || percent < 1 || percent > 100) { this.error = 'Qualifying percent must be between 1 and 100.'; return; }
+      const isEditing = this.editingChallengeId !== null, maxPosition = isEditing ? this.challengeLevels.length : this.challengeLevels.length + 1;
+      if (!Number.isInteger(requestedPosition) || requestedPosition < 1 || requestedPosition > maxPosition) { this.error = 'Choose a Challenge List position between 1 and ' + maxPosition + '.'; return; }
+      const ordered = [...this.challengeLevels].sort((a,b) => a.position - b.position), targetPosition = requestedPosition - 1;
+      const creators = this.challengeForm.creators.split(',').map(value => value.trim()).filter(Boolean);
+      const payload = { id, position: targetPosition, name: this.challengeForm.name.trim(), author: this.challengeForm.author.trim(), creators, verifier: this.challengeForm.verifier.trim(), verification: this.challengeForm.verification.trim(), percent_to_qualify: percent, password: this.challengeForm.password.trim() || 'Free to Copy' };
+      this.saving = true;
+      try {
+        if (isEditing) {
+          const oldPosition = ordered.findIndex(level => level.id === this.editingChallengeId); if (oldPosition < 0) throw new Error('Could not find the challenge being edited.');
+          if (targetPosition < oldPosition) { for (const level of ordered.slice(targetPosition, oldPosition)) { const { error } = await supabase.from('challenge_levels').update({ position: level.position + 1 }).eq('id', level.id); if (error) throw error; } }
+          else if (targetPosition > oldPosition) { for (const level of ordered.slice(oldPosition + 1, targetPosition + 1)) { const { error } = await supabase.from('challenge_levels').update({ position: level.position - 1 }).eq('id', level.id); if (error) throw error; } }
+          const { error } = await supabase.from('challenge_levels').update(payload).eq('id', this.editingChallengeId); if (error) throw error; this.notice = 'Challenge updated.';
+        } else {
+          for (const level of ordered.filter(item => item.position >= targetPosition)) { const { error } = await supabase.from('challenge_levels').update({ position: level.position + 1 }).eq('id', level.id); if (error) throw error; }
+          const { error } = await supabase.from('challenge_levels').insert(payload); if (error) throw error; this.notice = 'Challenge added.';
+        }
+        this.resetChallengeForm(); await this.loadAll();
+      } catch (error) { this.error = error.message || 'Could not save this challenge.'; } finally { this.saving = false; }
+    },
+    async deleteChallengeLevel(level) { if (!window.confirm('Delete ' + level.name + ' from the Challenge List? This cannot be undone.')) return; this.error = ''; this.notice = ''; const { error } = await supabase.from('challenge_levels').delete().eq('id', level.id); if (error) this.error = error.message; else { this.notice = 'Challenge deleted.'; await this.loadAll(); } },
+    async reviewChallengeSubmission(item, decision) { this.error = ''; this.notice = ''; const { error } = await supabase.rpc('review_challenge_record_submission', { submission_id: item.id, decision }); if (error) { this.error = error.message; return; } this.notice = decision === 'approved' ? 'Challenge record approved and added to the Challenge List.' : 'Challenge record rejected.'; await this.loadAll(); },
     async toggleAdmin(account) {
       this.error = ""; this.notice = "";
       const { error } = await supabase.rpc("set_admin_role", { target_user_id: account.id, make_admin: !account.isAdmin });
@@ -157,6 +195,7 @@ export default {
         <div class="admin-heading"><div><span class="eyebrow">Site management</span><h1 class="page-heading">Admin Panel</h1><p>Manage levels, accounts, and player submissions.</p></div><button class="admin-refresh" @click="loadAll" :disabled="loading">{{ loading ? "Refreshing…" : "Refresh" }}</button></div>
         <div class="admin-tabs">
           <button :class="{ active: activeTab === 'levels' }" @click="activeTab = 'levels'">Levels <span>{{ levels.length }}</span></button>
+          <button :class="{ active: activeTab === 'challenge' }" @click="activeTab = 'challenge'">Challenge List <span>{{ challengeLevels.length }}</span></button>
           <button :class="{ active: activeTab === 'accounts' }" @click="activeTab = 'accounts'">Accounts <span>{{ accounts.length }}</span></button>
           <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingSubmissions.length }} pending</span></button>
         </div>
@@ -184,6 +223,39 @@ export default {
               <div class="admin-row-actions"><button class="admin-secondary" @click="editLevel(level)">Edit</button><button class="admin-danger" @click="deleteLevel(level)">Delete</button></div>
             </article>
             <p v-if="!levels.length" class="admin-empty">No levels yet.</p>
+          </div>
+        </section>
+
+
+        <section v-else-if="activeTab === 'challenge'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>{{ editingChallengeId === null ? "Add a challenge" : "Edit challenge" }}</h2><p>Manage the separate Challenge List and its player records.</p></div><button v-if="editingChallengeId !== null" class="admin-secondary" @click="resetChallengeForm">Cancel edit</button></div>
+          <form class="admin-level-form" @submit.prevent="saveChallengeLevel">
+            <label>Geometry Dash level ID<input v-model="challengeForm.id" type="number" min="1" required :disabled="editingChallengeId !== null"></label>
+            <label>List position <span>Enter the rank this challenge should have</span><input v-model="challengeForm.position" type="number" min="1" :max="editingChallengeId === null ? challengeLevels.length + 1 : challengeLevels.length" step="1" required></label>
+            <label>Challenge name<input v-model="challengeForm.name" maxlength="120" required></label>
+            <label>Author<input v-model="challengeForm.author"></label>
+            <label>Creators <span>Separate multiple names with commas</span><input v-model="challengeForm.creators"></label>
+            <label>Verifier<input v-model="challengeForm.verifier"></label>
+            <label>Verification video URL<input v-model="challengeForm.verification" type="url" placeholder="https://…"></label>
+            <label>Qualifying percent<input v-model="challengeForm.percentToQualify" type="number" min="1" max="100" required></label>
+            <label>Password<input v-model="challengeForm.password"></label>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="saving">{{ saving ? "Saving…" : editingChallengeId === null ? "Add challenge" : "Save changes" }}</button></div>
+          </form>
+          <div class="admin-list-heading"><h2>Current challenges</h2><span>{{ challengeLevels.length }} total</span></div>
+          <div class="admin-data-list">
+            <article v-for="(level, index) in challengeLevels" :key="level.id" class="admin-data-row">
+              <div class="admin-row-main"><span class="admin-row-rank">#{{ index + 1 }}</span><div><strong>{{ level.name }}</strong><small>ID {{ level.id }} · {{ level.author || "Unknown author" }}</small></div></div>
+              <div class="admin-row-actions"><button class="admin-secondary" @click="editChallengeLevel(level)">Edit</button><button class="admin-danger" @click="deleteChallengeLevel(level)">Delete</button></div>
+            </article>
+            <p v-if="!challengeLevels.length" class="admin-empty">No challenges have been added yet.</p>
+          </div>
+          <div class="admin-list-heading"><h2>Challenge record submissions</h2><span>{{ pendingChallengeSubmissions.length }} pending</span></div>
+          <div class="admin-data-list">
+            <article v-for="item in challengeSubmissions" :key="item.id" class="admin-submission-row">
+              <div class="admin-submission-info"><div class="admin-submission-title"><strong>{{ item.username }}</strong><span>{{ item.level_name }} · {{ item.percent }}%</span><span class="admin-status" :class="'admin-status-' + item.status">{{ item.status }}</span></div><small>{{ formatDate(item.created_at) }}<template v-if="item.refresh_rate"> · {{ item.refresh_rate }}Hz</template></small><a :href="item.proof_url" target="_blank" rel="noopener noreferrer">Open proof ↗</a></div>
+              <div v-if="item.status === 'pending'" class="admin-row-actions"><button class="admin-primary" @click="reviewChallengeSubmission(item, 'approved')">Approve</button><button class="admin-danger" @click="reviewChallengeSubmission(item, 'rejected')">Deny</button></div>
+            </article>
+            <p v-if="!challengeSubmissions.length" class="admin-empty">No Challenge List submissions yet.</p>
           </div>
         </section>
 
