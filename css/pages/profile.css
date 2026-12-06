@@ -128,8 +128,17 @@
 /* Let custom profile artwork show through the information panels. */
 .profile-page.has-profile-background .profile-info-panel,
 .profile-page.has-profile-background .profile-activity-panel {
-  background: rgba(28, 28, 28, .76);
-  border-color: rgba(110, 110, 110, .55);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: rgba(20, 20, 20, .44) !important;
+  border-color: rgba(150, 150, 150, .42);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+/* Keep the uploaded artwork visible behind the profile content. */
+.profile-page.has-profile-background {
+  background-color: transparent !important;
+}
+.profile-page.has-profile-background .profile-info-panel,
+.profile-page.has-profile-background .profile-activity-panel {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
 }
