@@ -16,7 +16,12 @@ export default {
       const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([^&#?]+)/);
       return match ? "https://www.youtube.com/embed/" + match[1] : "";
     },
-    qualifyingPercent() { return Number(this.currentLevel?.percentToQualify || 100); }
+    qualifyingPercent() { return Number(this.currentLevel?.percentToQualify || 100); },
+    completionPoints() {
+      if (!this.currentLevel || !this.levels.length) return 0;
+      const base = this.levels.length <= 1 ? 500 : 500 - (490 * this.selected) / (this.levels.length - 1);
+      return Math.round(base);
+    }
   },
   async mounted() {
     try {
@@ -24,7 +29,7 @@ export default {
       const { data, error } = await supabase.from("challenge_levels").select("*").order("position", { ascending: true });
       if (error) throw error;
       this.levels = (data || []).map(level => ({
-        id: level.id, name: level.name, author: level.author, creators: level.creators,
+        id: level.id, position: level.position, name: level.name, author: level.author, creators: level.creators,
         verifier: level.verifier, verification: level.verification,
         percentToQualify: level.percent_to_qualify, password: level.password, records: level.records || [],
       }));
@@ -64,7 +69,7 @@ export default {
           <div v-if="videoUrl" class="video-frame"><iframe :src="videoUrl" title="Challenge verification video" allowfullscreen loading="lazy"></iframe></div>
           <div v-else class="video-placeholder">No verification video available.</div>
           <div class="level-stats">
-            <div><small>Points when completed</small><strong>—</strong></div>
+            <div><small>Points at 100%</small><strong>{{ completionPoints }}</strong></div>
             <div><small>Level ID</small><strong>{{ currentLevel.id || "N/A" }}</strong></div>
             <div><small>Password</small><strong>{{ currentLevel.password || "Free to Copy" }}</strong></div>
             <div><small>Qualifying percent</small><strong>{{ qualifyingPercent }}%</strong></div>
