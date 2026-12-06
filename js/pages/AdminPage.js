@@ -239,6 +239,14 @@ export default {
       } catch (error) { this.error = error.message || "Could not create this title."; }
       finally { this.titleSaving = false; }
     },
+    async updateTitleColor(title) {
+      this.error = ""; this.notice = "";
+      const color = (title.color || "").toLowerCase();
+      if (!/^#[0-9a-f]{6}$/.test(color)) { this.error = "Choose a valid six-digit hex color."; await this.loadAll(); return; }
+      const { error } = await supabase.from("titles").update({ color }).eq("id", title.id);
+      if (error) { this.error = error.message; await this.loadAll(); return; }
+      this.notice = "Title color updated.";
+    },
     async awardTitle() {
       this.error = ""; this.notice = "";
       if (!this.titleAwardForm.userId || !this.titleAwardForm.titleId) { this.error = "Choose both an account and a title."; return; }
@@ -448,7 +456,7 @@ export default {
           <div class="admin-data-list">
             <article v-for="title in titles" :key="title.id" class="admin-data-row">
               <div class="admin-row-main"><div><strong>{{ title.name }}</strong><small>{{ accounts.filter(account => account.awardedTitles.some(item => item.id === title.id)).length }} players have this title</small></div></div>
-              <div class="admin-row-actions"><button class="admin-danger" @click="deleteTitle(title)">Delete title</button></div>
+              <div class="admin-row-actions admin-title-actions"><label class="admin-title-color">Title color <input type="color" :value="title.color || '#ff9f40'" @change="title.color = $event.target.value; updateTitleColor(title)"></label><button class="admin-danger" @click="deleteTitle(title)">Delete title</button></div>
             </article>
             <p v-if="!titles.length" class="admin-empty">No titles created yet.</p>
           </div>
