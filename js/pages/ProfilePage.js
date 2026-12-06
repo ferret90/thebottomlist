@@ -330,7 +330,7 @@ export default {
           </div>
           <div class="profile-identity">
             <span class="eyebrow">{{ profile.is_community ? "Community profile · Not registered" : "The Bottom List player" }}</span>
-            <h1 class="page-heading">{{ profile.display_name || profile.username || "Player" }}</h1>
+            <h1 class="page-heading"><span v-if="$root.store && $root.store.clanTags && $root.store.clanTags[profile.username.toLowerCase()]" class="profile-clan-tag">[{{ $root.store.clanTags[profile.username.toLowerCase()] }}]</span> {{ profile.display_name || profile.username || "Player" }}</h1>
             <p class="profile-handle">@{{ profile.username || "player" }}</p>
           </div>
           <span v-if="isOwnProfile" class="profile-owner-tag">Your profile</span>
