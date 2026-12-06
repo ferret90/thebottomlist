@@ -9,6 +9,7 @@ import LeaderboardPage from "./pages/LeaderboardPage.js";
 import MapPacksPage from "./pages/MapPacksPage.js";
 import ClansPage from "./pages/ClansPage.js";
 import ClanPage from "./pages/ClanPage.js";
+import SettingsPage from "./pages/SettingsPage.js";
 
 export default [
   { path: "/", component: MainList },
@@ -23,7 +24,7 @@ export default [
   { path: "/clans", component: ClansPage },
   { path: "/clans/:id", component: ClanPage },
   { path: "/shop", component: Placeholder, props: { title: "Shop", description: "The community shop will be added here." } },
-  { path: "/settings", component: Placeholder, props: { title: "Settings", description: "Account and site settings will be added here." } },
+  { path: "/settings", component: SettingsPage },
   { path: "/signup", component: AuthPage, props: { mode: "signup" } },
   { path: "/login", component: AuthPage, props: { mode: "login" } },
   { path: "/set-password", component: AuthPage, props: { mode: "set-password" } },
