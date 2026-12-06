@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
 
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { username, display_name: displayName },
-      redirectTo: new URL("/#", req.headers.get("origin") || supabaseUrl).toString(),
+      redirectTo: new URL("/?invite=1", req.headers.get("origin") || supabaseUrl).toString(),
     });
     if (error) {
       const message = error.message || "Could not send the account invitation.";
