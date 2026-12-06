@@ -13,6 +13,7 @@ export default {
     achievements: [],
     achievementAwards: [],
     activityEvents: [],
+    activityFilter: "all",
     achievementForm: { name: "", description: "", icon: "🏆", requirementType: "completions", requirementValue: 1 },
     achievementAwardForm: { userId: "", achievementId: "" },
     titleForm: { name: "" },
@@ -39,6 +40,7 @@ export default {
     allSubmissions() { return [...this.submissions, ...this.challengeSubmissions].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); },
     pendingAllSubmissions() { return this.allSubmissions.filter(item => item.status === "pending"); },
     accountTitleAwards() { return this.accounts.flatMap(account => (account.awardedTitles || []).map(title => ({ account, title }))); },
+    filteredActivityEvents() { return this.activityFilter === "all" ? this.activityEvents : this.activityEvents.filter(item => item.event_type === this.activityFilter); },
   },
   async mounted() {
     await this.checkAccess();
@@ -544,13 +546,15 @@ export default {
           <div class="admin-data-list"><article v-for="award in achievementAwards" :key="award.id" class="admin-data-row"><div class="admin-row-main"><span class="admin-achievement-icon">{{ award.achievements?.icon || "🏆" }}</span><div><strong>{{ award.username }}</strong><small>{{ award.achievements?.name || "Achievement" }}</small></div></div><div class="admin-row-actions"><button class="admin-danger" @click="revokeAchievement(award)">Remove award</button></div></article><p v-if="!achievementAwards.length" class="admin-empty">No achievements have been awarded yet.</p></div>
         </section>
         <section v-else-if="activeTab === 'activity'" class="admin-section">
-          <div class="admin-section-heading"><div><h2>Recent activity</h2><p>Recent completions, verifications, achievement unlocks, and Map Pack completions.</p></div><span>Latest {{ activityEvents.length }} events</span></div>
+          <div class="admin-section-heading admin-activity-heading"><div><h2>Recent activity</h2><p>Recent completions, verifications, achievement unlocks, and Map Pack completions.</p></div><span>Showing {{ filteredActivityEvents.length }} of {{ activityEvents.length }}</span></div>
+          <div class="admin-activity-filter"><label for="activity-filter">Filter activity</label><select id="activity-filter" v-model="activityFilter"><option value="all">All activity</option><option value="completion">Level completions</option><option value="verification">Level verifications</option><option value="achievement">Achievement unlocks</option><option value="map_pack">Map Pack completions</option></select></div>
           <div class="admin-activity-list">
-            <article v-for="item in activityEvents" :key="item.id" class="admin-activity-row">
+            <article v-for="item in filteredActivityEvents" :key="item.id" class="admin-activity-row">
               <span class="admin-activity-icon">{{ activityIcon(item.event_type) }}</span>
               <div class="admin-activity-content"><strong>{{ activityTitle(item) }}</strong><p><b>{{ item.actor_username || "Player" }}</b> {{ item.details }}</p><small>{{ formatDateTime(item.created_at) }}</small></div>
             </article>
             <p v-if="!activityEvents.length" class="admin-empty">No activity yet. New events will appear here as players make progress.</p>
+            <p v-else-if="!filteredActivityEvents.length" class="admin-empty">No events match this filter.</p>
           </div>
         </section>
         <section v-else class="admin-section">
