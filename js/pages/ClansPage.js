@@ -66,70 +66,17 @@ export default {
       }
     },
     async loadClanLeaderboard() {
-      const [clansResult, membersResult, profilesResult, mainResult, challengeResult, packsResult] = await Promise.all([
-        supabase.from("clans").select("id, name, tag, is_public"),
-        supabase.from("clan_members").select("clan_id, user_id"),
-        supabase.from("profiles").select("id, username"),
-        supabase.from("levels").select("id, position, records, verifier").order("position", { ascending: true }),
-        supabase.from("challenge_levels").select("id, position, records, verifier").order("position", { ascending: true }),
-        supabase.from("map_packs").select("list_type, level_ids, bonus_points"),
-      ]);
-      for (const result of [clansResult, membersResult, profilesResult, mainResult, challengeResult, packsResult]) {
-        if (result.error) throw result.error;
-      }
-
-      const scores = new Map();
-      const progressByList = { main: new Map(), challenge: new Map() };
-      const addPoints = (username, points) => scores.set(username, (scores.get(username) || 0) + points);
-      const scoreList = (levels, listType) => {
-        const ordered = [...(levels || [])].sort((a, b) => Number(a.position) - Number(b.position));
-        ordered.forEach((level, index) => {
-          const base = ordered.length <= 1 ? 500 : Math.round(500 - (490 * index) / (ordered.length - 1));
-          const best = new Map();
-          for (const record of Array.isArray(level.records) ? level.records : []) {
-            const username = (record.user || "").trim().toLowerCase();
-            const percent = Math.max(0, Math.min(100, Number(record.percent) || 0));
-            if (!username || percent <= 0) continue;
-            if (!progressByList[listType].has(username)) progressByList[listType].set(username, new Map());
-            const progress = progressByList[listType].get(username);
-            progress.set(Number(level.id), Math.max(progress.get(Number(level.id)) || 0, percent));
-            best.set(username, Math.max(best.get(username) || 0, percent));
-          }
-          for (const [username, percent] of best) addPoints(username, Math.round(base * percent / 100));
-          const verifier = (level.verifier || "").trim().toLowerCase();
-          if (verifier) addPoints(verifier, base);
-        });
-      };
-      scoreList(mainResult.data, "main");
-      scoreList(challengeResult.data, "challenge");
-
-      for (const pack of packsResult.data || []) {
-        const listProgress = progressByList[pack.list_type];
-        const required = (pack.level_ids || []).map(Number);
-        if (!listProgress || !required.length) continue;
-        for (const [username, progress] of listProgress) {
-          if (required.every(id => (progress.get(id) || 0) >= 100)) {
-            addPoints(username, Number(pack.bonus_points || 0));
-          }
-        }
-      }
-
-      const usernameById = new Map((profilesResult.data || [])
-        .filter(profile => profile.username)
-        .map(profile => [profile.id, profile.username.toLowerCase()]));
-      const clanById = new Map((clansResult.data || []).map(clan => [clan.id, {
-        ...clan, points: 0, memberCount: 0,
-      }]));
-      for (const member of membersResult.data || []) {
-        const clan = clanById.get(member.clan_id);
-        if (!clan) continue;
-        clan.memberCount += 1;
-        const username = usernameById.get(member.user_id);
-        if (username) clan.points += scores.get(username) || 0;
-      }
-      this.clanLeaderboard = [...clanById.values()]
-        .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
-        .map((clan, index) => ({ ...clan, rank: index + 1 }));
+      const { data, error } = await supabase.rpc("get_clan_leaderboard");
+      if (error) throw error;
+      this.clanLeaderboard = (data || []).map((clan, index) => ({
+        id: clan.clan_id,
+        name: clan.clan_name,
+        tag: clan.clan_tag,
+        is_public: clan.is_public,
+        memberCount: Number(clan.member_count || 0),
+        points: Number(clan.points || 0),
+        rank: index + 1,
+      }));
     },
     async createClan() {
       if (!this.signedIn) return;
