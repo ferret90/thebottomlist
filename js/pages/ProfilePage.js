@@ -402,7 +402,7 @@ export default {
             </div>
             <div v-else class="profile-activity-empty">
               <strong>No activity to show yet</strong>
-              <p>Approved Main List and Challenge List records will appear here.</p>
+              <p>Approved Main List and Challenge List records, plus verification credits, will appear here.</p>
             </div>
           </div>
         </section>
