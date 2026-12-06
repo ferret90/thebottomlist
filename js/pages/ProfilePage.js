@@ -79,7 +79,7 @@ export default {
           query = query.eq("id", user.id);
         }
 
-        const { data, error } = await query.maybeSingle();
+        let { data, error } = await query.maybeSingle();
         if (error) throw error;
         if (!data && this.routeUsername) {
           const [mainLevels, challengeLevels] = await Promise.all([
