@@ -8,6 +8,9 @@ export default {
     activeTab: "levels",
     levels: [],
     challengeLevels: [],
+    mapPacks: [],
+    mapPackForm: { name: "", listType: "main", bonusPoints: 100, levelIds: [] },
+    editingMapPackId: null,
     challengeSubmissions: [],
     challengeForm: { id: '', position: 1, name: '', author: '', creators: '', verifier: '', verification: '', percentToQualify: 100, password: 'Free to Copy' },
     editingChallengeId: null,
@@ -44,17 +47,19 @@ export default {
       this.loading = true;
       this.error = "";
       try {
-        const [levelsResult, challengeLevelsResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult] = await Promise.all([
+        const [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult] = await Promise.all([
           supabase.from("levels").select("*").order("position", { ascending: true }),
           supabase.from("challenge_levels").select("*").order("position", { ascending: true }),
+          supabase.from("map_packs").select("*").order("created_at", { ascending: false }),
           supabase.from("challenge_record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
           supabase.from("profiles").select("id, username, created_at").order("created_at", { ascending: false }),
           supabase.from("admin_roles").select("user_id"),
           supabase.from("record_submissions").select("*").order("created_at", { ascending: false }).limit(200),
         ]);
-        for (const result of [levelsResult, challengeLevelsResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult]) if (result.error) throw result.error;
+        for (const result of [levelsResult, challengeLevelsResult, mapPacksResult, challengeSubmissionsResult, accountsResult, rolesResult, submissionsResult]) if (result.error) throw result.error;
         this.levels = levelsResult.data || [];
         this.challengeLevels = challengeLevelsResult.data || [];
+        this.mapPacks = mapPacksResult.data || [];
         const admins = new Set((rolesResult.data || []).map(role => role.user_id));
         this.accounts = (accountsResult.data || []).map(account => ({ ...account, isAdmin: admins.has(account.id) }));
         const usernames = new Map(this.accounts.map(account => [account.id, account.username || "Player"]));
@@ -172,6 +177,41 @@ export default {
     async deleteChallengeLevel(level) { if (!window.confirm('Delete ' + level.name + ' from the Challenge List? This cannot be undone.')) return; this.error = ''; this.notice = ''; const { error } = await supabase.from('challenge_levels').delete().eq('id', level.id); if (error) this.error = error.message; else { this.notice = 'Challenge deleted.'; await this.loadAll(); } },
     async reviewChallengeSubmission(item, decision) { this.error = ''; this.notice = ''; const { error } = await supabase.rpc('review_challenge_record_submission', { submission_id: item.id, decision }); if (error) { this.error = error.message; return; } this.notice = decision === 'approved' ? 'Challenge record approved and added to the Challenge List.' : 'Challenge record rejected.'; await this.loadAll(); },
     async reviewAnySubmission(item, decision) { if (item.listType === "Challenge List") return this.reviewChallengeSubmission(item, decision); return this.reviewSubmission(item, decision); },
+
+    resetMapPackForm() { this.editingMapPackId = null; this.mapPackForm = { name: "", listType: "main", bonusPoints: 100, levelIds: [] }; },
+    editMapPack(pack) { this.editingMapPackId = pack.id; this.mapPackForm = { name: pack.name, listType: pack.list_type, bonusPoints: Number(pack.bonus_points), levelIds: (pack.level_ids || []).map(String) }; this.activeTab = "map-packs"; window.scrollTo({ top: 0, behavior: "smooth" }); },
+    async saveMapPack() {
+      this.error = ""; this.notice = "";
+      const name = this.mapPackForm.name.trim();
+      const bonusPoints = Number(this.mapPackForm.bonusPoints);
+      const levelIds = [...new Set(this.mapPackForm.levelIds.map(Number).filter(Number.isSafeInteger))];
+      const sourceLevels = this.mapPackForm.listType === "main" ? this.levels : this.challengeLevels;
+      const validIds = new Set(sourceLevels.map(level => Number(level.id)));
+      if (!name || name.length > 100) { this.error = "Map pack names must be between 1 and 100 characters."; return; }
+      if (!Number.isInteger(bonusPoints) || bonusPoints < 1 || bonusPoints > 100000) { this.error = "Bonus points must be between 1 and 100,000."; return; }
+      if (!levelIds.length || levelIds.some(id => !validIds.has(id))) { this.error = "Choose at least one valid level from the selected list."; return; }
+      this.saving = true;
+      try {
+        const payload = { name, list_type: this.mapPackForm.listType, level_ids: levelIds, bonus_points: bonusPoints, updated_at: new Date().toISOString() };
+        const query = this.editingMapPackId
+          ? supabase.from("map_packs").update(payload).eq("id", this.editingMapPackId)
+          : supabase.from("map_packs").insert(payload);
+        const { error } = await query;
+        if (error) throw error;
+        this.notice = this.editingMapPackId ? "Map pack updated." : "Map pack created.";
+        this.resetMapPackForm();
+        await this.loadAll();
+      } catch (error) { this.error = error.message || "Could not save this map pack."; }
+      finally { this.saving = false; }
+    },
+    async deleteMapPack(pack) {
+      if (!window.confirm("Delete the map pack \"" + pack.name + "\"?")) return;
+      this.error = ""; this.notice = "";
+      const { error } = await supabase.from("map_packs").delete().eq("id", pack.id);
+      if (error) this.error = error.message;
+      else { this.notice = "Map pack deleted."; if (this.editingMapPackId === pack.id) this.resetMapPackForm(); await this.loadAll(); }
+    },
+
     async createAccount() {
       this.error = ""; this.notice = "";
       const username = this.accountForm.username.trim().toLowerCase();
@@ -236,6 +276,7 @@ export default {
         <div class="admin-tabs">
           <button :class="{ active: activeTab === 'levels' }" @click="activeTab = 'levels'">Levels <span>{{ levels.length }}</span></button>
           <button :class="{ active: activeTab === 'challenge' }" @click="activeTab = 'challenge'">Challenge List <span>{{ challengeLevels.length }}</span></button>
+          <button :class="{ active: activeTab === 'map-packs' }" @click="activeTab = 'map-packs'">Map Packs <span>{{ mapPacks.length }}</span></button>
           <button :class="{ active: activeTab === 'accounts' }" @click="activeTab = 'accounts'">Accounts <span>{{ accounts.length }}</span></button>
           <button :class="{ active: activeTab === 'submissions' }" @click="activeTab = 'submissions'">Submissions <span>{{ pendingAllSubmissions.length }} pending</span></button>
         </div>
@@ -288,6 +329,33 @@ export default {
               <div class="admin-row-actions"><button class="admin-secondary" @click="editChallengeLevel(level)">Edit</button><button class="admin-danger" @click="deleteChallengeLevel(level)">Delete</button></div>
             </article>
             <p v-if="!challengeLevels.length" class="admin-empty">No challenges have been added yet.</p>
+          </div>
+        </section>
+
+        <section v-else-if="activeTab === 'map-packs'" class="admin-section">
+          <div class="admin-section-heading"><div><h2>{{ editingMapPackId ? "Edit map pack" : "Create a map pack" }}</h2><p>Each pack belongs to either the Main List or the Challenge List.</p></div><button v-if="editingMapPackId" class="admin-secondary" @click="resetMapPackForm">Cancel edit</button></div>
+          <form class="admin-level-form" @submit.prevent="saveMapPack">
+            <label>Pack name<input v-model="mapPackForm.name" maxlength="100" placeholder="e.g. Starter Pack" required></label>
+            <label>List<select v-model="mapPackForm.listType" @change="mapPackForm.levelIds = []"><option value="main">Main List</option><option value="challenge">Challenge List</option></select></label>
+            <label>Bonus points<input v-model="mapPackForm.bonusPoints" type="number" min="1" max="100000" required></label>
+            <div class="admin-map-pack-levels">
+              <strong>Levels in this pack</strong>
+              <p>Choose one or more levels from the selected list. Players must have 100% on every level to earn the bonus.</p>
+              <label v-for="level in (mapPackForm.listType === 'main' ? levels : challengeLevels)" :key="level.id" class="admin-map-pack-level">
+                <input v-model="mapPackForm.levelIds" type="checkbox" :value="String(level.id)">
+                <span>{{ level.name }}</span>
+              </label>
+              <p v-if="!(mapPackForm.listType === 'main' ? levels : challengeLevels).length" class="admin-empty">There are no levels in this list yet.</p>
+            </div>
+            <div class="admin-form-actions"><button class="admin-primary" type="submit" :disabled="saving">{{ saving ? "Saving…" : editingMapPackId ? "Save map pack" : "Create map pack" }}</button></div>
+          </form>
+          <div class="admin-list-heading"><h2>Existing map packs</h2><span>{{ mapPacks.length }} total</span></div>
+          <div class="admin-data-list">
+            <article v-for="pack in mapPacks" :key="pack.id" class="admin-data-row">
+              <div class="admin-row-main"><div><strong>{{ pack.name }}</strong><small>{{ pack.list_type === "main" ? "Main List" : "Challenge List" }} · {{ (pack.level_ids || []).length }} levels · +{{ pack.bonus_points }} points</small></div></div>
+              <div class="admin-row-actions"><button class="admin-secondary" @click="editMapPack(pack)">Edit</button><button class="admin-danger" @click="deleteMapPack(pack)">Delete</button></div>
+            </article>
+            <p v-if="!mapPacks.length" class="admin-empty">No map packs have been created yet.</p>
           </div>
         </section>
 
